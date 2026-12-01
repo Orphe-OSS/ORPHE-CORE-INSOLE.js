@@ -3,19 +3,45 @@
  * 新 API のシミュレータ（insoleSimulatorBluetooth）と互換の OrpheInsoleSimulator が共有する。
  */
 import type { EulerAngles, Quat, Vec3 } from '../protocol/geometry.ts';
+import type { InsoleHardwareRevision } from '../protocol/fw-info.ts';
 
 const SENSOR_COUNT = 6;
 const MAX_UINT16 = 65535;
 
-// 合成圧力の重み付けに使う足ローカル座標
-const SYNTHETIC_SENSOR_LAYOUT: readonly { x: number; y: number }[] = [
-  { x: -0.18, y: 0.42 },
-  { x: -0.10, y: 0.18 },
-  { x: 0.14, y: 0.38 },
-  { x: 0.02, y: 0.10 },
-  { x: 0.18, y: -0.06 },
-  { x: -0.02, y: -0.42 },
-];
+// 合成圧力の重み付けに使う足ローカル座標（-x が内側、+y がつま先側）。ハードウェア版で ④⑤ の位置が違う
+const SYNTHETIC_SENSOR_LAYOUTS: Readonly<Record<InsoleHardwareRevision, readonly { x: number; y: number }[]>> = {
+  'INSL1.0': [
+    { x: -0.18, y: 0.42 }, // ① つま先内側
+    { x: -0.10, y: 0.18 }, // ② 母趾球
+    { x: 0.14, y: 0.38 }, // ③ つま先外側
+    { x: 0.02, y: 0.10 }, // ④ 中足部中央
+    { x: 0.18, y: -0.06 }, // ⑤ 中足部外側
+    { x: -0.02, y: -0.42 }, // ⑥ 踵
+  ],
+  // 配置表（23.5–24.5cm）の mm を足長 240mm で正規化（足長の中央が y = 0）
+  'INSL1.1': [
+    { x: -0.07, y: 0.37 }, // ① つま先内側
+    { x: -0.07, y: 0.20 }, // ② 母趾球
+    { x: 0.09, y: 0.32 }, // ③ つま先外側
+    { x: 0.14, y: 0.15 }, // ④ 小趾球
+    { x: 0.11, y: -0.09 }, // ⑤ 土踏まず外側
+    { x: 0.01, y: -0.34 }, // ⑥ 踵
+  ],
+};
+
+// 歩行の ch ごとの荷重ピーク（[最大値, 立脚中の位相, 幅]）。ハードウェア版で ④⑤ が違う
+const WALK_PRESSURE_PEAKS: Readonly<Record<InsoleHardwareRevision, readonly (readonly [number, number, number])[]>> = {
+  'INSL1.0': [
+    [7600, 0.52, 0.09], [12000, 0.42, 0.12], [5800, 0.48, 0.09],
+    [10500, 0.38, 0.12], [6400, 0.25, 0.14], [13500, 0.12, 0.11],
+  ],
+  'INSL1.1': [
+    [7600, 0.52, 0.09], [12000, 0.42, 0.12], [5800, 0.48, 0.09],
+    [9000, 0.40, 0.11], // ④ 小趾球：母趾球と同じく踏み返しの手前で高まる
+    [5200, 0.24, 0.14], // ⑤ 土踏まず外側：立脚中期
+    [13500, 0.12, 0.11],
+  ],
+};
 
 /** 再生する 1 フレーム。省略したセンサは配送しない */
 export interface InsoleSimulatorFrame {
@@ -119,10 +145,15 @@ export function normalizePress(values: unknown): number[] | null {
   return press;
 }
 
-function generateFootPressureFromTarget(localTarget: { x: number; y: number }, targetLoad: number, phase: number): number[] {
+function generateFootPressureFromTarget(
+  localTarget: { x: number; y: number },
+  targetLoad: number,
+  phase: number,
+  revision: InsoleHardwareRevision,
+): number[] {
   const sigmaX = 0.17;
   const sigmaY = 0.27;
-  const weights = SYNTHETIC_SENSOR_LAYOUT.map((sensor, index) => {
+  const weights = SYNTHETIC_SENSOR_LAYOUTS[revision].map((sensor, index) => {
     const dx = (sensor.x - localTarget.x) / sigmaX;
     const dy = (sensor.y - localTarget.y) / sigmaY;
     const pulse = 0.04 * Math.sin(phase + index * 1.73);
@@ -135,21 +166,14 @@ function generateFootPressureFromTarget(localTarget: { x: number; y: number }, t
   });
 }
 
-function generateWalkFrame(id: number, timeMs: number): GeneratedFrame {
+function generateWalkFrame(id: number, timeMs: number, revision: InsoleHardwareRevision): GeneratedFrame {
   const cycleMs = 1200;
   const mirror = id !== 0;
   const phase = ((timeMs % cycleMs) / cycleMs + (mirror ? 0.5 : 0)) % 1;
   const sideSign = mirror ? -1 : 1;
   const stance = 0.6;
   const noise = (seed: number, amp: number): number => deterministicNoise(timeMs * 0.001 + seed + id * 17, amp);
-  const press = [
-    7600 * bump(phase, 0.52, 0.09),
-    12000 * bump(phase, 0.42, 0.12),
-    5800 * bump(phase, 0.48, 0.09),
-    10500 * bump(phase, 0.38, 0.12),
-    6400 * bump(phase, 0.25, 0.14),
-    13500 * bump(phase, 0.12, 0.11),
-  ].map((value, index) => clamp(Math.round(value + noise(index, 90)), 0, MAX_UINT16));
+  const press = WALK_PRESSURE_PEAKS[revision].map(([peak, center, width]) => peak * bump(phase, center, width)).map((value, index) => clamp(Math.round(value + noise(index, 90)), 0, MAX_UINT16));
   const impact = 1.6 * bump(phase, 0.03, 0.02);
   const acc = {
     x: sideSign * 0.25 * Math.sin(2 * Math.PI * phase) + noise(10, 0.03),
@@ -169,7 +193,7 @@ function generateWalkFrame(id: number, timeMs: number): GeneratedFrame {
   return { press, acc, gyro, quat: eulerToQuat(pitch, roll, yaw), euler };
 }
 
-function generateSwayFrame(id: number, timeMs: number, standStill: boolean): GeneratedFrame {
+function generateSwayFrame(id: number, timeMs: number, standStill: boolean, revision: InsoleHardwareRevision): GeneratedFrame {
   const timeSeconds = timeMs / 1000;
   const sideSign = id === 0 ? -1 : 1;
   const swayScale = standStill ? 0.3 : 1;
@@ -180,7 +204,7 @@ function generateSwayFrame(id: number, timeMs: number, standStill: boolean): Gen
     y: clamp(swayY, -0.42, 0.42),
   };
   const totalLoad = (standStill ? 5200 : 6200) + (standStill ? 80 : 260) * Math.sin(timeSeconds * 0.45);
-  const press = generateFootPressureFromTarget(localTarget, totalLoad / 2, timeSeconds + id * 1.1);
+  const press = generateFootPressureFromTarget(localTarget, totalLoad / 2, timeSeconds + id * 1.1, revision);
   const acc = {
     x: swayX * 0.4,
     y: swayY * 0.25,
@@ -199,9 +223,18 @@ function generateSwayFrame(id: number, timeMs: number, standStill: boolean): Gen
   return { press, acc, gyro, quat: eulerToQuat(euler.pitch, euler.roll, euler.yaw), euler };
 }
 
-export function generatedFrame(id: number, preset: InsoleSimulatorPreset, timeMs: number): GeneratedFrame {
-  if (preset === 'stand') return generateSwayFrame(id, timeMs, true);
-  if (preset === 'sway') return generateSwayFrame(id, timeMs, false);
-  return generateWalkFrame(id, timeMs);
+/**
+ * 合成データの 1 フレームを作る。
+ * @param revision 圧力センサーの配置（既定 INSL1.0。FW 情報を持たないシミュレータの判定と同じ）
+ */
+export function generatedFrame(
+  id: number,
+  preset: InsoleSimulatorPreset,
+  timeMs: number,
+  revision: InsoleHardwareRevision = 'INSL1.0',
+): GeneratedFrame {
+  if (preset === 'stand') return generateSwayFrame(id, timeMs, true, revision);
+  if (preset === 'sway') return generateSwayFrame(id, timeMs, false, revision);
+  return generateWalkFrame(id, timeMs, revision);
 }
 

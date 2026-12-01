@@ -7,9 +7,9 @@
  *
  * 係数は profile.pressure_calibrations にセンサー番号順で入る（欠けた ch は null）。
  */
-import { DEFAULT_PRESSURE_CALIBRATION, OrpheCoreInsole, insoleProfile } from '../src/index.ts';
+import { DEFAULT_PRESSURE_CALIBRATION, OrpheCoreInsole, insoleHardwareRevision, insoleProfile } from '../src/index.ts';
 import { PRESSURE_SENSOR_COUNT } from '../src/protocol/pressure-calibration.ts';
-import type { InsolePress, PressureCalibration } from '../src/index.ts';
+import type { InsoleHardwareRevision, InsolePress, PressureCalibration } from '../src/index.ts';
 
 /** 荷重は rAF ごとにまとめて描く。バーは 0..BAR_MAX_N を 0..100% にする */
 const BAR_MAX_N = 200;
@@ -53,6 +53,21 @@ ble.on('converted_press', (press) => { latestPress = press; });
 // ── 接続・取り直し ──────────────────────────────────────────────────
 const connectButton = q<HTMLButtonElement>('[data-connect]');
 const refetchButton = q<HTMLButtonElement>('[data-refetch]');
+/**
+ * 圧力の ch 名を FW のハードウェア版に合わせる（ch1〜3・6 は共通、④⑤ だけ配置が違う）。
+ * INSL1.1: ④ 小趾球・⑤ 土踏まず外側 / INSL1.0: ④ 中足部中央・⑤ 中足部外側
+ */
+const CH_NAMES: Record<InsoleHardwareRevision, Record<number, string>> = {
+  'INSL1.1': { 3: '④小趾球', 4: '⑤土踏外' },
+  'INSL1.0': { 3: '④中足中', 4: '⑤中足外' },
+};
+function applyPressureLayout(revision: InsoleHardwareRevision): void {
+  for (const el of document.querySelectorAll<HTMLElement>('[data-ch-name]')) {
+    const name = CH_NAMES[revision][Number(el.dataset.chName)];
+    if (name) el.textContent = name;
+  }
+}
+
 const fwEl = q<HTMLElement>('[data-fw]');
 let busy = false;
 
@@ -61,9 +76,11 @@ async function connect(): Promise<void> {
   try {
     const firmware = await ble.readFirmwareInfo();
     if (!ble.isConnected()) throw new Error('デバイスに接続できませんでした');
+    const revision = insoleHardwareRevision(firmware);
+    applyPressureLayout(revision);
     fwEl.textContent = firmware
-      ? `FW リリース日 ${firmware.releasedAt.toLocaleDateString()}`
-      : 'FW 情報を取得できませんでした（校正値は取得せず、既定係数で換算します）';
+      ? `FW リリース日 ${firmware.releasedAt.toLocaleDateString()}・圧力配置 ${revision}`
+      : `FW 情報を取得できませんでした（校正値は取得せず、既定係数で換算します）・圧力配置 ${revision}`;
     // 圧力を含む mode 4 で計測する。校正値の取得は begin() の中で終わる
     await ble.begin('SENSOR_VALUES', { streamingMode: 4, autoReconnect: true });
     log('begin() 完了');

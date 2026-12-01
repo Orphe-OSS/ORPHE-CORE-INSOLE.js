@@ -8,6 +8,9 @@
  * 物理量的な扱いが必要な場合は PressureCalibrator で 2点キャリブレーションを行うこと。
  */
 
+import { insoleHardwareRevision } from './protocol/fw-info.ts';
+import type { InsoleHardwareRevision } from './protocol/fw-info.ts';
+
 /** 圧力センサのチャネル数 */
 export const SENSOR_COUNT = 6;
 /** ADC 生値の上限（uint16） */
@@ -101,11 +104,10 @@ export interface ContactDetectorOptions {
 }
 
 /**
- * 6ch 圧力センサのインソール画像上マーカー座標（0..1 の画像比率・実機採寸値）。
- * チャネルの物理配置はモデルによって異なる場合があるため、
- * 配置が異なるモデルでは同形式の配列でリマップ層を挟むこと。
+ * INSL1.0（旧配置）の 6ch 圧力センサのインソール画像上マーカー座標（0..1 の画像比率・実機採寸値）。
+ * ch4 は中足部中央、ch5 は中足部外側。
  */
-export const SENSOR_LAYOUT_IMAGE: InsoleSensorPoint[] = [
+export const SENSOR_LAYOUT_IMAGE_INSL1_0: InsoleSensorPoint[] = [
   { x: 0.7596, y: 0.1680, label: 'P0' },
   { x: 0.7513, y: 0.3320, label: 'P1' },
   { x: 0.4024, y: 0.2210, label: 'P2' },
@@ -114,20 +116,119 @@ export const SENSOR_LAYOUT_IMAGE: InsoleSensorPoint[] = [
   { x: 0.5552, y: 0.8206, label: 'P5' },
 ];
 
+/**
+ * INSL1.1（新配置）の 6ch 圧力センサのインソール画像上マーカー座標（SENSOR_LAYOUT_IMAGE_INSL1_0 と同じ写真・同じ比率）。
+ * ch1・2・3・6 は INSL1.0 と同じ位置。ch4（小趾球）・ch5（外側土踏まず）は、INSL1.1 の配置表 [mm] から
+ * 変わらない 4 点（ch1・2・3・6）で求めたアフィン変換（最小二乗、残差 < 0.007）で写真上に写した値。
+ */
+export const SENSOR_LAYOUT_IMAGE_INSL1_1: InsoleSensorPoint[] = [
+  { x: 0.7596, y: 0.1680, label: 'P0' },
+  { x: 0.7513, y: 0.3320, label: 'P1' },
+  { x: 0.4024, y: 0.2210, label: 'P2' },
+  { x: 0.2757, y: 0.3816, label: 'P3' },
+  { x: 0.3347, y: 0.5985, label: 'P4' },
+  { x: 0.5552, y: 0.8206, label: 'P5' },
+];
+
+/**
+ * @deprecated INSL1.0 の画像座標です。{@link SENSOR_LAYOUT_IMAGE_INSL1_0} を使ってください。
+ */
+export const SENSOR_LAYOUT_IMAGE: InsoleSensorPoint[] = SENSOR_LAYOUT_IMAGE_INSL1_0;
+
 // 画像比率 → 足ローカル座標の変換係数
 const FOOT_LOCAL_X_RANGE = 0.58;
 const FOOT_LOCAL_Y_RANGE = 0.9;
 
 /**
- * 6ch 圧力センサの足ローカル座標系レイアウト（SENSOR_LAYOUT_IMAGE から導出。右足基準）。
+ * INSL1.0（旧配置）の足ローカル座標系レイアウト（SENSOR_LAYOUT_IMAGE_INSL1_0 から導出。右足基準）。
  * x: 内外方向 / y: 前後方向（+がつま先側）。単位は足長を約1とする無次元。
- * 左足には mirrorForSide() で左右反転したものを使う。
  */
-export const SENSOR_LAYOUT: InsoleSensorPoint[] = SENSOR_LAYOUT_IMAGE.map((sensor) => ({
+export const SENSOR_LAYOUT_INSL1_0: InsoleSensorPoint[] = SENSOR_LAYOUT_IMAGE_INSL1_0.map((sensor) => ({
   x: (sensor.x - 0.5) * FOOT_LOCAL_X_RANGE,
   y: (0.5 - sensor.y) * FOOT_LOCAL_Y_RANGE,
   label: sensor.label,
 }));
+
+/** INSL1.1 の配置表の基準になったインソールの長さ [mm]（対象サイズ 23.5–24.5cm） */
+const INSL1_1_REFERENCE_LENGTH_MM = 240;
+
+/**
+ * INSL1.1（新配置）の圧力センサ座標 [mm]（対象サイズ 23.5–24.5cm、原点はかかと端の中心、+x が ch1 側）。
+ * ch4 は小趾球（外側中足部）、ch5 は外側土踏まず。
+ */
+const SENSOR_POSITIONS_MM_INSL1_1: readonly InsoleSensorPoint[] = [
+  { x: 16, y: 209, label: 'P0' },
+  { x: 17, y: 168, label: 'P1' },
+  { x: -21, y: 197, label: 'P2' },
+  { x: -34, y: 155, label: 'P3' },
+  { x: -27, y: 98, label: 'P4' },
+  { x: -3, y: 39, label: 'P5' },
+];
+
+/**
+ * INSL1.1（新配置）の足ローカル座標系レイアウト（右足基準。SENSOR_LAYOUT_INSL1_0 と同じ向き・スケール）。
+ * x: 内外方向 / y: 前後方向（+がつま先側）。足長を 1、足長の中央を y = 0 とする無次元。
+ */
+export const SENSOR_LAYOUT_INSL1_1: InsoleSensorPoint[] = SENSOR_POSITIONS_MM_INSL1_1.map((sensor) => ({
+  x: sensor.x / INSL1_1_REFERENCE_LENGTH_MM,
+  y: (sensor.y - INSL1_1_REFERENCE_LENGTH_MM / 2) / INSL1_1_REFERENCE_LENGTH_MM,
+  label: sensor.label,
+}));
+
+/**
+ * 既定の 6ch 圧力センサの足ローカル座標系レイアウト（INSL1.1。右足基準）。
+ * INSL1.0 の個体には SENSOR_LAYOUT_INSL1_0（または sensorLayoutFor(revision)）を使う。
+ * 左足には mirrorForSide() で左右反転したものを使う。
+ */
+export const SENSOR_LAYOUT: InsoleSensorPoint[] = SENSOR_LAYOUT_INSL1_1;
+
+/** 圧力センサ 1 点の呼び名 */
+export interface InsolePressureSensorLabel {
+  /** 英語の識別名（Dart SDK のフィールド名と同じ部位名） */
+  key: string;
+  /** 日本語の部位名 */
+  ja: string;
+  /** 英語の部位名 */
+  en: string;
+}
+
+/** INSL1.0（旧配置）の ch1〜6 の呼び名 */
+export const PRESSURE_SENSOR_LABELS_INSL1_0: readonly InsolePressureSensorLabel[] = Object.freeze([
+  { key: 'toeInside', ja: 'つま先内側', en: 'Toe (medial)' },
+  { key: 'midInside', ja: '母趾球', en: 'Ball (medial)' },
+  { key: 'toeOutside', ja: 'つま先外側', en: 'Toe (lateral)' },
+  { key: 'center', ja: '中足部中央', en: 'Midfoot (center)' },
+  { key: 'midOutside', ja: '中足部外側', en: 'Midfoot (lateral)' },
+  { key: 'heel', ja: '踵', en: 'Heel' },
+]);
+
+/** INSL1.1（新配置）の ch1〜6 の呼び名 */
+export const PRESSURE_SENSOR_LABELS_INSL1_1: readonly InsolePressureSensorLabel[] = Object.freeze([
+  { key: 'toeInside', ja: 'つま先内側', en: 'Toe (medial)' },
+  { key: 'midInside', ja: '母趾球', en: 'Ball (medial)' },
+  { key: 'toeOutside', ja: 'つま先外側', en: 'Toe (lateral)' },
+  { key: 'midOutside', ja: '小趾球', en: 'Ball (lateral)' },
+  { key: 'archOutside', ja: '土踏まず外側', en: 'Arch (lateral)' },
+  { key: 'heel', ja: '踵', en: 'Heel' },
+]);
+
+/** ハードウェア版に合ったセンサ座標（右足基準）を返す */
+export function sensorLayoutFor(revision: InsoleHardwareRevision): InsoleSensorPoint[] {
+  return revision === 'INSL1.0' ? SENSOR_LAYOUT_INSL1_0 : SENSOR_LAYOUT_INSL1_1;
+}
+
+/**
+ * ハードウェア版に合ったインソール画像上のマーカー座標（0..1 の画像比率。左足の写真基準で x=1 が内側）を返す。
+ * 右足の写真には x を 1 - x に反転して使う。
+ */
+export function sensorLayoutImageFor(revision: InsoleHardwareRevision): InsoleSensorPoint[] {
+  return revision === 'INSL1.0' ? SENSOR_LAYOUT_IMAGE_INSL1_0 : SENSOR_LAYOUT_IMAGE_INSL1_1;
+}
+
+/** ハードウェア版に合った ch1〜6 の呼び名を返す */
+export function pressureSensorLabelsFor(revision: InsoleHardwareRevision): readonly InsolePressureSensorLabel[] {
+  return revision === 'INSL1.0' ? PRESSURE_SENSOR_LABELS_INSL1_0 : PRESSURE_SENSOR_LABELS_INSL1_1;
+}
 
 /**
  * レイアウトを左右反転した新しい配列を返す（元の配列・要素は変更しない）。
@@ -329,7 +430,8 @@ function averageChannels(samples: readonly (readonly number[])[] | null | undefi
 /**
  * 圧力中心（CoP）を計算する。
  * @param values press.values（生値または正規化値）
- * @param layout センサ座標（既定 SENSOR_LAYOUT = 右足基準。左足は mirrorForSide(SENSOR_LAYOUT, 'left') を渡す）
+ * @param layout センサ座標（既定 SENSOR_LAYOUT = INSL1.1・右足基準。INSL1.0 の個体は SENSOR_LAYOUT_INSL1_0、
+ *   左足は mirrorForSide(layout, 'left') を渡す）
  * @param options minLoad: これ未満の合計荷重では isValid=false（既定 1）
  */
 export function computeCoP(
@@ -463,7 +565,17 @@ export const OrpheInsoleUtils = {
   SENSOR_COUNT,
   MAX_UINT16,
   SENSOR_LAYOUT_IMAGE,
+  SENSOR_LAYOUT_IMAGE_INSL1_0,
+  SENSOR_LAYOUT_IMAGE_INSL1_1,
   SENSOR_LAYOUT,
+  SENSOR_LAYOUT_INSL1_0,
+  SENSOR_LAYOUT_INSL1_1,
+  PRESSURE_SENSOR_LABELS_INSL1_0,
+  PRESSURE_SENSOR_LABELS_INSL1_1,
+  sensorLayoutFor,
+  sensorLayoutImageFor,
+  pressureSensorLabelsFor,
+  insoleHardwareRevision,
   mirrorForSide,
   validatePress,
   StuckChannelMonitor,

@@ -8,7 +8,8 @@
  * Web Bluetooth の代わりに擬似デバイスを注入するので、OrpheCoreInsole の begin / on / commands /
  * lost_data / ble_frequency が実機と同じ経路（パケットのパース）で動く。
  * 擬似デバイスは 20ms ごとに SENSOR_VALUES を notify し、DEVICE_INFORMATION への
- * ストリーミングモード切替（0x0d）にも従う。FIFO・歩容解析（STEP_ANALYSIS）・FW 情報は持たない。
+ * ストリーミングモード切替（0x0d）にも従う。FIFO・歩容解析（STEP_ANALYSIS）・圧力校正係数の応答は持たない。
+ * FW 情報（GET_FW_NAME）は `firmware` を指定したときだけ返す。
  */
 import type {
   BleBluetooth,
@@ -21,6 +22,8 @@ import type {
   StorageLike,
 } from '../ble/web-bluetooth.ts';
 import { ORPHE_UUID } from '../protocol/uuids.ts';
+import { decodeFirmwareInfo, encodeFirmwareName, insoleHardwareRevision } from '../protocol/fw-info.ts';
+import type { InsoleHardwareRevision } from '../protocol/fw-info.ts';
 import { encodeDateTime } from '../protocol/datetime.ts';
 import { DEVICE_INFORMATION_OPCODE } from '../protocol/commands.ts';
 import { OrpheCoreInsole } from '../device/orphe-core-insole.ts';
@@ -48,6 +51,17 @@ export interface InsoleSimulatorOptions {
   mountPosition?: number;
   /** バッテリー残量（0..2）。既定 2 */
   battery?: number;
+  /**
+   * GET_FW_NAME で返す FW 名（例 `'O-L4R5-35xx-BC-INSL-1-0001-20261005-01'`）。
+   * 省略時は FW 情報を持たない（SDK は FW 不明として扱い、圧力配置は INSL1.0）。
+   * 合成データの圧力配置も、この FW から判定した版（`insoleHardwareRevision`）に合わせる。
+   *
+   * FW のリリース日で使えるモード（FIFO・STEP_ANALYSIS）や圧力校正係数の取得が変わる点に注意。
+   * シミュレータはそれらに応答しないため、`createInsoleSimulator` は係数の取得を常に無効にしている。
+   *
+   * @throws {RangeError} シミュレータ作成時、FW 名の形式が違う場合
+   */
+  firmware?: string;
 }
 
 /** 擬似 characteristic */
@@ -108,6 +122,8 @@ class SimInsoleDevice implements BleDevice, BleGattServer {
   private sentPackets = 0;
   private frameIndex = 0;
   private readonly frames: InsoleSimulatorFrame[] | null;
+  /** 合成データの圧力配置（firmware から判定。省略時は INSL1.0） */
+  private readonly revision: InsoleHardwareRevision;
 
   constructor(slot: number, options: InsoleSimulatorOptions) {
     this.slot = slot;
@@ -137,14 +153,22 @@ class SimInsoleDevice implements BleDevice, BleGattServer {
     };
     this.sensor.onNotify = (on) => (on ? this.startStreaming() : this.stopStreaming());
 
+    const other: Record<string, SimCharacteristic> = { [ORPHE_UUID.SENSOR_VALUES]: this.sensor };
+    let revision: InsoleHardwareRevision = 'INSL1.0';
+    if (options.firmware !== undefined) {
+      const fwName = new SimCharacteristic();
+      fwName.value = encodeFirmwareName(options.firmware);
+      other[ORPHE_UUID.GET_FW_NAME] = fwName;
+      revision = insoleHardwareRevision(decodeFirmwareInfo(fwName.value));
+    }
+    this.revision = revision;
+
     this.services = {
       [ORPHE_UUID.INFORMATION_SERVICE]: {
         [ORPHE_UUID.DEVICE_INFORMATION]: info,
         [ORPHE_UUID.DATE_TIME]: dateTime,
       },
-      [ORPHE_UUID.OTHER_SERVICE]: {
-        [ORPHE_UUID.SENSOR_VALUES]: this.sensor,
-      },
+      [ORPHE_UUID.OTHER_SERVICE]: other,
     };
   }
 
@@ -214,7 +238,7 @@ class SimInsoleDevice implements BleDevice, BleGattServer {
   }
 
   private nextFrame(timeMs: number): InsoleSimulatorFrame | null {
-    if (!this.frames) return generatedFrame(this.slot, this.options.preset ?? 'walk', timeMs);
+    if (!this.frames) return generatedFrame(this.slot, this.options.preset ?? 'walk', timeMs, this.revision);
     if (this.frameIndex >= this.frames.length) {
       if (this.options.loop === false) return null;
       this.frameIndex = 0;

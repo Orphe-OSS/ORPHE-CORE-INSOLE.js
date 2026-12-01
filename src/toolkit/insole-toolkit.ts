@@ -77,6 +77,8 @@ function insole(no: number): ToolkitInsole {
  * @param options sensorDataMode / outputs / profile / fifo / gait / simulator と begin() のオプション。
  *   fifo: false / gait: false でその機能を設定画面から選べなくする。
  *   simulator: true で実機の代わりに createInsoleSimulator() の擬似 INSOLE を使う。
+ *   simulator: { firmware: 'O-L4R5-35xx-BC-INSL-1-0001-20261005-01', preset: 'walk' } のように
+ *   createInsoleSimulator() の設定も渡せる（FW 名で圧力配置 INSL1.0 / INSL1.1 を切り替えられる）。
  */
 export function buildInsoleToolkit(
   parent_element: Element,
@@ -97,8 +99,9 @@ export function buildInsoleToolkit(
     options.outputs = { sensorValues: true, stepAnalysis: false };
   }
 
-  if (options.simulator === true && !simulatedSlots.has(insole_id)) {
-    insoles[insole_id] = createInsoleSimulator(insole_id, {}, {
+  if (options.simulator && !simulatedSlots.has(insole_id)) {
+    const simulatorOptions = options.simulator === true ? {} : options.simulator;
+    insoles[insole_id] = createInsoleSimulator(insole_id, simulatorOptions, {
       events: { onError: (error) => console.error('InsoleToolkit:', error) },
     });
     simulatedSlots.add(insole_id);

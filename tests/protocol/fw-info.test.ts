@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeFirmwareInfo, firmwareReleaseDate, FW_NAME_BYTE_LENGTH } from '../../src/protocol/fw-info.ts';
+import { decodeFirmwareInfo, encodeFirmwareName, firmwareReleaseDate, FW_NAME_BYTE_LENGTH, insoleHardwareRevision } from '../../src/protocol/fw-info.ts';
 
 function fwName(options: {
   buildId?: string;
@@ -77,4 +77,45 @@ test('decodeFirmwareInfo: ASCII 部が短い個体でも日付は読める', () 
 test('firmwareReleaseDate: 未取得（null）はリリース日不明として null', () => {
   assert.equal(firmwareReleaseDate(null), null);
   assert.equal(firmwareReleaseDate(decodeFirmwareInfo(fwName())), 20260905);
+});
+
+function insole(options: Parameters<typeof fwName>[0] = {}) {
+  return decodeFirmwareInfo(fwName({ buildId: 'OL4R535xxBCINSL', ...options }));
+}
+
+test('insoleHardwareRevision: INSL-1-0001 は INSL1.1', () => {
+  const info = insole({ major: 1, minor: 1, year: 2026, month: 10, day: 5, patch: 1 });
+  assert.equal(info?.name, 'OL4R535xxBCINSL-1-0001-20261005-01');
+  assert.equal(insoleHardwareRevision(info), 'INSL1.1');
+  // 日付・patch によらない
+  assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 1, year: 2027, month: 1, day: 2, patch: 7 })), 'INSL1.1');
+});
+
+test('insoleHardwareRevision: 例外 INSL-1-0000-20260622-01 は INSL1.1', () => {
+  const info = insole({ major: 1, minor: 0, year: 2026, month: 6, day: 22, patch: 1 });
+  assert.equal(info?.name, 'OL4R535xxBCINSL-1-0000-20260622-01');
+  assert.equal(insoleHardwareRevision(info), 'INSL1.1');
+});
+
+test('insoleHardwareRevision: それ以外の INSL-1-0000 と他のバージョンは INSL1.0', () => {
+  assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 0, year: 2026, month: 6, day: 21, patch: 1 })), 'INSL1.0');
+  assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 0, year: 2026, month: 6, day: 22, patch: 2 })), 'INSL1.0');
+  assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 0, year: 2026, month: 4, day: 28, patch: 1 })), 'INSL1.0');
+  assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 2 })), 'INSL1.0');
+  assert.equal(insoleHardwareRevision(insole({ major: 2, minor: 1 })), 'INSL1.0');
+});
+
+test('insoleHardwareRevision: INSL 以外の buildId と FW 不明は INSL1.0', () => {
+  assert.equal(insoleHardwareRevision(decodeFirmwareInfo(fwName({ major: 1, minor: 1 }))), 'INSL1.0');
+  assert.equal(insoleHardwareRevision(null), 'INSL1.0');
+  assert.equal(insoleHardwareRevision(undefined), 'INSL1.0');
+});
+
+test('encodeFirmwareName: decodeFirmwareInfo で同じ名前に戻る（buildId のハイフンは除く）', () => {
+  const info = decodeFirmwareInfo(encodeFirmwareName('O-L4R5-35xx-BC-INSL-1-0001-20261005-01'));
+  assert.equal(info?.name, 'OL4R535xxBCINSL-1-0001-20261005-01');
+  assert.equal(decodeFirmwareInfo(encodeFirmwareName('OL4R535xxBCINSL-1-0001-20261005-01'))?.name, info?.name);
+  assert.throws(() => encodeFirmwareName('INSL-1-0001'), RangeError);
+  assert.throws(() => encodeFirmwareName('INSL-x-0001-20261005-01'), RangeError);
+  assert.throws(() => encodeFirmwareName('INSL-1-0001-20260230X-01'), RangeError);
 });

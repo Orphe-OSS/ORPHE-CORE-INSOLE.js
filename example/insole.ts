@@ -7,8 +7,8 @@
  *
  * 複数台つなぎたい場合はこのページを台数ぶん開く（SDK 側は 1 インスタンス 1 台）。
  */
-import { FifoRecorder, InsoleGait, OrpheCoreInsole, insoleProfile, insoleStreamingModeOf } from '../src/index.ts';
-import type { GaitRow, InsoleSensorFields } from '../src/index.ts';
+import { FifoRecorder, InsoleGait, OrpheCoreInsole, insoleHardwareRevision, insoleProfile, insoleStreamingModeOf } from '../src/index.ts';
+import type { GaitRow, InsoleHardwareRevision, InsoleSensorFields } from '../src/index.ts';
 
 /** モード id → 画面に出す名前（SDK の mode.label は英語。ここで日本語に差し替える） */
 const MODE_LABELS: Record<string, string> = {
@@ -216,6 +216,21 @@ async function applyMode(): Promise<void> {
   }
 }
 
+/**
+ * 圧力の ch 名を FW のハードウェア版に合わせる（ch1〜3・6 は共通、④⑤ だけ配置が違う）。
+ * INSL1.1: ④ 小趾球・⑤ 土踏まず外側 / INSL1.0: ④ 中足部中央・⑤ 中足部外側
+ */
+const CH_NAMES: Record<InsoleHardwareRevision, Record<number, string>> = {
+  'INSL1.1': { 3: '④小趾球', 4: '⑤土踏外' },
+  'INSL1.0': { 3: '④中足中', 4: '⑤中足外' },
+};
+function applyPressureLayout(revision: InsoleHardwareRevision): void {
+  for (const el of document.querySelectorAll<HTMLElement>('[data-ch-name]')) {
+    const name = CH_NAMES[revision][Number(el.dataset.chName)];
+    if (name) el.textContent = name;
+  }
+}
+
 // ── 接続 ────────────────────────────────────────────────────────────
 const connectButton = q<HTMLButtonElement>('[data-connect]');
 const fwEl = q<HTMLElement>('[data-fw]');
@@ -227,9 +242,11 @@ async function connect(): Promise<void> {
     const firmware = await ble.readFirmwareInfo();
     // readFirmwareInfo() は失敗しても null を返すだけなので、接続の成否は別に見る
     if (!ble.isConnected()) throw new Error('デバイスに接続できませんでした');
+    const revision = insoleHardwareRevision(firmware);
+    applyPressureLayout(revision);
     fwEl.textContent = firmware
-      ? `FW リリース日 ${firmware.releasedAt.toLocaleDateString()}`
-      : 'FW 情報を取得できませんでした（モードは絞り込みません）';
+      ? `FW リリース日 ${firmware.releasedAt.toLocaleDateString()}・圧力配置 ${revision}`
+      : `FW 情報を取得できませんでした（モードは絞り込みません）・圧力配置 ${revision}`;
     buildModeOptions();
     await applyMode();
   } catch (error) {

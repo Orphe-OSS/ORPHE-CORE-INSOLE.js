@@ -36,7 +36,7 @@
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Web (Chrome, Edge)",
     "description": "JavaScript SDK that connects ORPHE CORE compact IMU sensors and ORPHE INSOLE smart insoles to browser apps via Web Bluetooth with one shared API.",
-    "softwareVersion": "0.4.0",
+    "softwareVersion": "0.5.0",
     "inLanguage": "en",
     "license": "https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/blob/main/LICENSE.md",
     "codeRepository": "https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js",
@@ -917,13 +917,13 @@
             <div style="flex:1 1 340px; min-width:280px; max-width:560px; display:grid; grid-template-columns:1.15fr 1fr; gap:14px; align-items:center;">
               <img src="../assets/images/manual/coordinate-system.jpg"
                 alt="ORPHE INSOLE with the sensor coordinate frame drawn on it: Y toward the toes, X to the right of the toe direction, Z upward out of the insole surface.">
-              <img src="../assets/images/manual/pressure-placement.jpg"
-                alt="Top view of left and right ORPHE INSOLE with pressure sensors numbered 1 to 6.">
+              <img src="../assets/images/manual/pressure-placement-insl1-1.jpg"
+                alt="Top view of left and right ORPHE INSOLE (INSL1.1) with pressure sensors numbered 1 to 6.">
             </div>
             <div style="flex:1 1 300px;">
               <span class="tag" data-i18n="dataCoordsTag">Sensor reference (INSOLE)</span>
               <h3 data-i18n="dataCoordsTitle">Coordinate system and pressure sensor placement</h3>
-              <p data-i18n="dataCoordsBody">The sensor frame is right-handed and Z-up: Y points toward the toes, X to the right of the toe direction, and Z upward out of the insole top surface (accZ reads about +1 G at rest). Six pressure sensors per foot are numbered 1–6 as shown; press.values[i] corresponds to sensor i + 1.</p>
+              <p data-i18n="dataCoordsBody">The sensor frame is right-handed and Z-up: Y points toward the toes, X to the right of the toe direction, and Z upward out of the insole top surface (accZ reads about +1 G at rest). Six pressure sensors per foot are numbered 1–6 as shown; press.values[i] corresponds to sensor i + 1. The figure shows the INSL1.1 layout; on INSL1.0 units, sensor 4 sits at the midfoot center and sensor 5 at the lateral midfoot (the SDK detects the version from the firmware and reports it in ble.profile.hardware_revision).</p>
             </div>
           </div>
         </div>
@@ -1550,7 +1550,7 @@ document.getElementById("connect").onclick = () =&gt;
         insoleDataQuatBody: "In default streaming mode 4, quaternion and Euler angles arrive together with pressure and motion data.",
         dataCoordsTag: "Sensor reference (INSOLE)",
         dataCoordsTitle: "Coordinate system and pressure sensor placement",
-        dataCoordsBody: "The sensor frame is right-handed and Z-up: Y points toward the toes, X to the right of the toe direction, and Z upward out of the insole top surface (accZ reads about +1 G at rest). Six pressure sensors per foot are numbered 1–6 as shown; press.values[i] corresponds to sensor i + 1.",
+        dataCoordsBody: "The sensor frame is right-handed and Z-up: Y points toward the toes, X to the right of the toe direction, and Z upward out of the insole top surface (accZ reads about +1 G at rest). Six pressure sensors per foot are numbered 1–6 as shown; press.values[i] corresponds to sensor i + 1. The figure shows the INSL1.1 layout; on INSL1.0 units, sensor 4 sits at the midfoot center and sensor 5 at the lateral midfoot (the SDK detects the version from the firmware and reports it in ble.profile.hardware_revision).",
         commonDataTitle: "Shared on both devices",
         commonDataHealthTitle: "Stream health",
         commonDataHealthBody: "Measured packet rate and detected gaps in serial numbers, so you can tell BLE drops from sensor behavior.",
@@ -1794,7 +1794,7 @@ document.getElementById("connect").onclick = () =&gt;
         insoleDataQuatBody: "既定のstreamingMode 4では、クォータニオンとオイラー角が圧力・モーションと一緒に届きます。",
         dataCoordsTag: "センサー仕様（INSOLE）",
         dataCoordsTitle: "座標系と圧力センサーの配置",
-        dataCoordsBody: "センサー座標系は右手系でZが上向きです。Yはつま先方向、Xはつま先方向に対して右、Zはインソール上面から上向き（静止時のaccZは約+1G）。圧力センサーは片足6点で図の1〜6の番号が付き、press.values[i] はセンサー i + 1 に対応します。",
+        dataCoordsBody: "センサー座標系は右手系でZが上向きです。Yはつま先方向、Xはつま先方向に対して右、Zはインソール上面から上向き（静止時のaccZは約+1G）。圧力センサーは片足6点で図の1〜6の番号が付き、press.values[i] はセンサー i + 1 に対応します。図は INSL1.1 の配置で、INSL1.0 の個体では4が中足部中央、5が中足部外側にあります（版は FW から判定し、ble.profile.hardware_revision で分かります）。",
         commonDataTitle: "両方のデバイスで共通",
         commonDataHealthTitle: "ストリームの健全性",
         commonDataHealthBody: "実測のパケットレートと、シリアル番号の欠落検出。BLEの取りこぼしとセンサーの挙動を切り分けられます。",
