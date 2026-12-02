@@ -96,7 +96,7 @@ export type InsoleHardwareRevision = 'INSL1.0' | 'INSL1.1';
 /** INSOLE の FW を表す buildId の目印 */
 const INSOLE_BUILD_ID_MARKER = 'INSL';
 
-/** INSL1.1 とみなす FW バージョン（major-minor = 1-0001） */
+/** INSL1.1 とみなす最初の FW バージョン（major が同じで minor がこれ以上なら INSL1.1。`INSL-1-0001` 以降） */
 export const INSL1_1_FIRMWARE_VERSION = Object.freeze({ major: 1, minor: 1 });
 
 /**
@@ -108,12 +108,13 @@ export const INSL1_1_FIRMWARE_EXCEPTIONS: readonly Readonly<{ major: number; min
 
 /**
  * FW 情報から INSOLE のハードウェア版（圧力センサーの配置）を判定する。
- * `INSL-1-0001` と例外の 1 件（`INSL-1-0000-20260622-01`）が INSL1.1、それ以外と FW 不明は INSL1.0。
+ * `INSL-1-0001` 以降（major 1・minor 1 以上）と例外の 1 件（`INSL-1-0000-20260622-01`）が INSL1.1、
+ * それ以外と FW 不明は INSL1.0。
  */
 export function insoleHardwareRevision(firmware: FirmwareInfo | null | undefined): InsoleHardwareRevision {
   if (!firmware || !firmware.buildId.replace(/-/g, '').includes(INSOLE_BUILD_ID_MARKER)) return 'INSL1.0';
   const { major, minor, releaseDate, patch } = firmware;
-  if (major === INSL1_1_FIRMWARE_VERSION.major && minor === INSL1_1_FIRMWARE_VERSION.minor) return 'INSL1.1';
+  if (major === INSL1_1_FIRMWARE_VERSION.major && minor >= INSL1_1_FIRMWARE_VERSION.minor) return 'INSL1.1';
   const isException = INSL1_1_FIRMWARE_EXCEPTIONS.some((e) =>
     e.major === major && e.minor === minor && e.releaseDate === releaseDate && e.patch === patch);
   return isException ? 'INSL1.1' : 'INSL1.0';

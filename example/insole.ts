@@ -217,7 +217,7 @@ async function applyMode(): Promise<void> {
 }
 
 /**
- * 圧力の ch 名を FW のハードウェア版に合わせる（ch1〜3・6 は共通、④⑤ だけ配置が違う）。
+ * ハードウェア版ごとの ④⑤ の表示名（キーは press.values の添字）。data-ch-name の要素に入れる。
  * INSL1.1: ④ 小趾球・⑤ 土踏まず外側 / INSL1.0: ④ 中足部中央・⑤ 中足部外側
  */
 const CH_NAMES: Record<InsoleHardwareRevision, Record<number, string>> = {

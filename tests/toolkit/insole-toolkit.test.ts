@@ -129,3 +129,24 @@ test('simulator: true でスロットをシミュレータに差し替え、実�
   await toggleInsoleModule(input, {});
   assert.equal(session.connected, false);
 });
+
+test('simulator: 同じスロットで設定を変えて呼び直すとシミュレータを作り直し、同じ設定なら作り直さない', async () => {
+  document.body.innerHTML = '<div id="toolkit"></div>';
+  const parent = document.getElementById('toolkit')!;
+  buildInsoleToolkit(parent, 'SIM', 0, { simulator: true, onError() {} });
+  const first = insoles[0];
+  buildInsoleToolkit(parent, 'SIM', 0, { simulator: true, onError() {} });
+  assert.equal(insoles[0], first, '同じ設定なら作り直さない');
+
+  buildInsoleToolkit(parent, 'SIM', 0, {
+    simulator: { firmware: 'O-L4R5-35xx-BC-INSL-1-0001-20261005-01' },
+    onError() {},
+  });
+  assert.notEqual(insoles[0], first, '設定が違えば作り直す');
+  const input = document.getElementById('switch_ble0') as HTMLInputElement;
+  input.checked = true;
+  await toggleInsoleModule(input, {});
+  assert.equal(insoles[0]!.profile.hardware_revision, 'INSL1.1');
+  input.checked = false;
+  await toggleInsoleModule(input, {});
+});

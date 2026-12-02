@@ -112,19 +112,35 @@ test('SENSOR_LAYOUT_IMAGE_INSL1_0 / SENSOR_LAYOUT_INSL1_0 / mirrorForSide', () =
   assert.ok(left !== SENSOR_LAYOUT_INSL1_0 && left[0] !== SENSOR_LAYOUT_INSL1_0[0]);
 });
 
-test('SENSOR_LAYOUT は INSL1.1（配置表 23.5–24.5cm の mm を足長 240mm で正規化）', () => {
-  assert.equal(SENSOR_LAYOUT, SENSOR_LAYOUT_INSL1_1);
-  const mm = [[16, 209], [17, 168], [-21, 197], [-34, 155], [-27, 98], [-3, 39]];
+test('SENSOR_LAYOUT は INSL1.0（FW 不明のときの判定と同じ）', () => {
+  assert.equal(SENSOR_LAYOUT, SENSOR_LAYOUT_INSL1_0);
+});
+
+test('SENSOR_LAYOUT_INSL1_1 は画像座標から INSL1.0 と同じ式で作り、ch1・2・3・6 は INSL1.0 と同じ座標', () => {
   assert.equal(SENSOR_LAYOUT_INSL1_1.length, SENSOR_COUNT);
   SENSOR_LAYOUT_INSL1_1.forEach((sensor, i) => {
-    assert.ok(Math.abs(sensor.x - mm[i]![0]! / 240) < 1e-12, `ch${i + 1} x`);
-    assert.ok(Math.abs(sensor.y - (mm[i]![1]! - 120) / 240) < 1e-12, `ch${i + 1} y`);
+    const image = SENSOR_LAYOUT_IMAGE_INSL1_1[i]!;
+    assert.ok(Math.abs(sensor.x - (image.x - 0.5) * 0.58) < 1e-12, `ch${i + 1} x`);
+    assert.ok(Math.abs(sensor.y - (0.5 - image.y) * 0.9) < 1e-12, `ch${i + 1} y`);
   });
-  // ch1（内側つま先）は INSL1.0 と同じく +x 側・つま先側
+  for (const i of [0, 1, 2, 5]) {
+    assert.deepEqual(SENSOR_LAYOUT_INSL1_1[i], SENSOR_LAYOUT_INSL1_0[i], `ch${i + 1}`);
+  }
+  // ch1（内側つま先）は +x 側・つま先側
   assert.ok(SENSOR_LAYOUT_INSL1_1[0]!.x > 0 && SENSOR_LAYOUT_INSL1_1[0]!.y > 0);
   // ch4（小趾球）は ch5（土踏まず外側）よりつま先側、どちらも外側（-x）
   assert.ok(SENSOR_LAYOUT_INSL1_1[3]!.y > SENSOR_LAYOUT_INSL1_1[4]!.y);
   assert.ok(SENSOR_LAYOUT_INSL1_1[3]!.x < 0 && SENSOR_LAYOUT_INSL1_1[4]!.x < 0);
+});
+
+test('座標の配列と各点は凍結されていて、書き換えても既定は変わらない', () => {
+  for (const layout of [SENSOR_LAYOUT_INSL1_0, SENSOR_LAYOUT_INSL1_1, SENSOR_LAYOUT_IMAGE_INSL1_0, SENSOR_LAYOUT_IMAGE_INSL1_1]) {
+    assert.ok(Object.isFrozen(layout));
+    assert.ok(layout.every((point) => Object.isFrozen(point)));
+  }
+  const before = SENSOR_LAYOUT[0]!.x;
+  assert.throws(() => { (SENSOR_LAYOUT[0] as { x: number }).x = -before; }, TypeError);
+  assert.equal(SENSOR_LAYOUT[0]!.x, before);
 });
 
 test('SENSOR_LAYOUT_IMAGE_INSL1_1 は ch1・2・3・6 が INSL1.0 と同じで、ch4・5 だけ新しい位置', () => {

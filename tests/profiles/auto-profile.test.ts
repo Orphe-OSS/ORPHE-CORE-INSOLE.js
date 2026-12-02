@@ -12,6 +12,7 @@ import { ORPHE_UUID } from '../../src/protocol/uuids.ts';
 import { MemoryStorage, MockBluetooth } from '../helpers/mock-bluetooth.ts';
 import { mockCoreDevice } from '../helpers/core-device.ts';
 import { mockInsoleDevice } from '../helpers/insole-device.ts';
+import { SENSOR_LAYOUT_INSL1_0 } from '../../src/insole-utils.ts';
 
 function makeBle(bluetooth: MockBluetooth) {
   const profile = autoProfile({ core: { settleMs: 0, timeSyncSamples: 1 }, insole: { timeSyncSamples: 1 } });
@@ -158,4 +159,24 @@ test('readFirmwareInfo() の FW read が失敗しても判別は済む', async (
   assert.equal(await ble.readFirmwareInfo(), null);
   assert.equal(profile.kind, 'core');
   assert.ok(ble.availableModes.length > 0);
+});
+
+test('hardware_revision / sensor_layout は INSOLE のときだけ InsoleProfile の値を中継する', async () => {
+  assert.equal(autoProfile().hardware_revision, null);
+  assert.equal(autoProfile().sensor_layout, null);
+
+  const insoleBluetooth = new MockBluetooth();
+  insoleBluetooth.chooserQueue.push(mockInsoleDevice().device);
+  const insole = makeBle(insoleBluetooth);
+  await insole.ble.begin();
+  // モックは FW 情報を持たないので INSL1.0
+  assert.equal(insole.profile.hardware_revision, 'INSL1.0');
+  assert.equal(insole.profile.sensor_layout, SENSOR_LAYOUT_INSL1_0);
+
+  const coreBluetooth = new MockBluetooth();
+  coreBluetooth.chooserQueue.push(mockCoreDevice().device);
+  const core = makeBle(coreBluetooth);
+  await core.ble.begin();
+  assert.equal(core.profile.hardware_revision, null);
+  assert.equal(core.profile.sensor_layout, null);
 });

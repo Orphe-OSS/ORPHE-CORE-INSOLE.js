@@ -461,9 +461,14 @@ export class InsoleProfile implements DeviceProfile<InsoleSensorFields, InsoleCo
    * begin() で FW から判定したハードウェア版（圧力センサーの配置）。
    * `INSL1.1` は ④ 小趾球・⑤ 外側土踏まず、`INSL1.0` は ④ 中足部中央・⑤ 中足部外側。
    * begin() 前は null。FW 不明は `INSL1.0`。
+   * useSharedBridge で Secondary になったタブは begin() を通らないため null のまま
+   * （computeCoP() に null を渡すと既定の SENSOR_LAYOUT = INSL1.0 で計算される）。
    */
   hardware_revision: InsoleHardwareRevision | null = null;
-  /** hardware_revision に合ったセンサ座標（右足基準。computeCoP() の layout に渡せる）。begin() 前は null */
+  /**
+   * hardware_revision に合ったセンサ座標（右足基準。computeCoP() の layout に渡せる）。
+   * 配列と各点は凍結済み（左足用は mirrorForSide() で新しい配列を作る）。begin() 前と Secondary のタブでは null。
+   */
   sensor_layout: InsoleSensorPoint[] | null = null;
   /** 校正係数の応答待ち（センサー番号 → resolve） */
   private readonly pendingCalibration = new Map<number, (calibration: PressureCalibration) => void>();

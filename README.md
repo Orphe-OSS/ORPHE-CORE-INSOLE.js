@@ -225,13 +225,13 @@ INSOLE は個体によって、圧力センサー ④⑤ の位置が違いま�
 
 `begin()` で FW 名から版を判定し、`ble.profile.hardware_revision` に入れます。判定は次のとおりです。
 
-- FW が `INSL-1-0001` なら INSL1.1。
+- FW が `INSL-1-0001` 以降（`INSL-1-0002` なども含む）なら INSL1.1。
 - 例外として `INSL-1-0000-20260622-01` も INSL1.1。
 - それ以外と FW 不明は INSL1.0。
 
 判定関数は `insoleHardwareRevision(firmware)` として export しています。
 
-CoP（`OrpheInsoleUtils.computeCoP`）の既定の座標 `SENSOR_LAYOUT` は、v0.5.0 で INSL1.1 になりました。INSL1.0 の個体や記録には `SENSOR_LAYOUT_INSL1_0` を渡してください。`ble.profile.sensor_layout` には、判定した版に合う座標が入ります。旧名の `SENSOR_LAYOUT_IMAGE` は INSL1.0 の画像座標として残しています（deprecated）。インソール写真の上に印を描くときは、`sensorLayoutImageFor(revision)`（`SENSOR_LAYOUT_IMAGE_INSL1_0` / `SENSOR_LAYOUT_IMAGE_INSL1_1`）で画像比率の座標を取れます。
+CoP（`OrpheInsoleUtils.computeCoP`）の既定の座標 `SENSOR_LAYOUT` は、FW 不明のときと同じ INSL1.0 です。INSL1.1 の個体や記録には `ble.profile.sensor_layout`（判定した版に合う座標）か `SENSOR_LAYOUT_INSL1_1` を渡してください。座標の配列と各点は凍結しているので、左足用には `mirrorForSide()` で新しい配列を作ります。`useSharedBridge` で Secondary になったタブは `begin()` を通らないため、`hardware_revision` / `sensor_layout` は `null` のままです（`computeCoP` は既定の INSL1.0 で計算します）。旧名の `SENSOR_LAYOUT_IMAGE` は INSL1.0 の画像座標として残しています（deprecated）。インソール写真の上に印を描くときは、`sensorLayoutImageFor(revision)`（`SENSOR_LAYOUT_IMAGE_INSL1_0` / `SENSOR_LAYOUT_IMAGE_INSL1_1`）で画像比率の座標を取れます。
 
 ```ts
 await ble.begin('SENSOR_VALUES', { streamingMode: 4 });
@@ -349,7 +349,7 @@ await ble.begin('SENSOR_VALUES', { streamingMode: 4 });
 console.log(ble.profile.hardware_revision); // 'INSL1.1'
 ```
 
-接続 UI では `buildInsoleToolkit(…, { simulator: { firmware: '…' } })` のように、`simulator` に同じ設定を渡せます。
+接続 UI では `buildInsoleToolkit(…, { simulator: { firmware: '…' } })` のように、`simulator` に同じ設定を渡せます。同じスロットで設定を変えて呼び直すと、シミュレータを作り直します。
 
 FW のリリース日によって、`availableModes` に FIFO・STEP_ANALYSIS が並ぶようになります。ただしシミュレータはそれらに応答しません。形式の違う FW 名を渡すと、作成時に `RangeError` になります。
 

@@ -83,12 +83,15 @@ function insole(options: Parameters<typeof fwName>[0] = {}) {
   return decodeFirmwareInfo(fwName({ buildId: 'OL4R535xxBCINSL', ...options }));
 }
 
-test('insoleHardwareRevision: INSL-1-0001 は INSL1.1', () => {
+test('insoleHardwareRevision: INSL-1-0001 以降（major 1・minor 1 以上）は INSL1.1', () => {
   const info = insole({ major: 1, minor: 1, year: 2026, month: 10, day: 5, patch: 1 });
   assert.equal(info?.name, 'OL4R535xxBCINSL-1-0001-20261005-01');
   assert.equal(insoleHardwareRevision(info), 'INSL1.1');
   // 日付・patch によらない
   assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 1, year: 2027, month: 1, day: 2, patch: 7 })), 'INSL1.1');
+  // 次の FW（INSL-1-0002 など）でも INSL1.0 に戻らない
+  assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 2 })), 'INSL1.1');
+  assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 15 })), 'INSL1.1');
 });
 
 test('insoleHardwareRevision: 例外 INSL-1-0000-20260622-01 は INSL1.1', () => {
@@ -101,7 +104,6 @@ test('insoleHardwareRevision: それ以外の INSL-1-0000 と他のバージョ�
   assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 0, year: 2026, month: 6, day: 21, patch: 1 })), 'INSL1.0');
   assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 0, year: 2026, month: 6, day: 22, patch: 2 })), 'INSL1.0');
   assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 0, year: 2026, month: 4, day: 28, patch: 1 })), 'INSL1.0');
-  assert.equal(insoleHardwareRevision(insole({ major: 1, minor: 2 })), 'INSL1.0');
   assert.equal(insoleHardwareRevision(insole({ major: 2, minor: 1 })), 'INSL1.0');
 });
 
