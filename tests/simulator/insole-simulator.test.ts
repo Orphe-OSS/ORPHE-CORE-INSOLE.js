@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createInsoleSimulator } from '../../src/simulator/insole-simulator.ts';
+import { generatedFrame } from '../../src/simulator/synthetic.ts';
 import { encodeInsoleSensorValues } from '../../src/simulator/insole-packet.ts';
 import { parseInsoleSensorValues } from '../../src/profiles/insole.ts';
 import { waitFor } from '../helpers/mock-bluetooth.ts';
@@ -85,4 +86,46 @@ test('createInsoleSimulator: タイマーが遅れても経過時間ぶんのパ
   const elapsed = Date.now() - started;
   ble.stop();
   assert.ok(packets >= Math.floor(elapsed / 20) - 2, `packets ${packets} for ${elapsed}ms`);
+});
+
+test('createInsoleSimulator: firmware 省略時は FW 不明（INSL1.0）', async () => {
+  const ble = createInsoleSimulator(0, { preset: 'stand' });
+  await ble.begin('SENSOR_VALUES', { streamingMode: 4 });
+  assert.equal(ble.firmware, null);
+  assert.equal(ble.profile.hardware_revision, 'INSL1.0');
+  ble.stop();
+});
+
+test('createInsoleSimulator: firmware で GET_FW_NAME を返し、圧力配置を判定できる', async () => {
+  const ble = createInsoleSimulator(0, { preset: 'stand', firmware: 'O-L4R5-35xx-BC-INSL-1-0001-20261005-01' });
+  await ble.begin('SENSOR_VALUES', { streamingMode: 4 });
+  assert.equal(ble.firmware?.name, 'OL4R535xxBCINSL-1-0001-20261005-01');
+  assert.equal(ble.profile.hardware_revision, 'INSL1.1');
+  assert.equal(ble.profile.pressure_calibrations, null, '係数の取得はしない');
+  ble.stop();
+
+  const exception = createInsoleSimulator(0, { preset: 'stand', firmware: 'O-L4R5-35xx-BC-INSL-1-0000-20260622-01' });
+  await exception.begin('SENSOR_VALUES', { streamingMode: 4 });
+  assert.equal(exception.profile.hardware_revision, 'INSL1.1');
+  exception.stop();
+
+  const old = createInsoleSimulator(0, { preset: 'stand', firmware: 'O-L4R5-35xx-BC-INSL-1-0000-20260510-01' });
+  await old.begin('SENSOR_VALUES', { streamingMode: 4 });
+  assert.equal(old.profile.hardware_revision, 'INSL1.0');
+  old.stop();
+});
+
+test('createInsoleSimulator: 形式の違う firmware は作成時に RangeError', () => {
+  assert.throws(() => createInsoleSimulator(0, { firmware: 'simulator' }), RangeError);
+  assert.throws(() => createInsoleSimulator(0, { firmware: 'TOO-LONG-BUILD-ID-NAME-1-0001-20261005-01' }), RangeError);
+  assert.throws(() => createInsoleSimulator(0, { firmware: 'OL4R535xxBCINSL-1-0001-20261305-01' }), RangeError);
+});
+
+test('generatedFrame: 歩行の ④⑤ は圧力配置で変わり、既定は INSL1.0', () => {
+  // 立脚の位相 0.40（④ 小趾球のピーク）と 0.24（⑤ 土踏まず外側のピーク）
+  const at = (phase: number, revision?: 'INSL1.0' | 'INSL1.1') => generatedFrame(0, 'walk', phase * 1200, revision).press;
+  assert.deepEqual(at(0.4), at(0.4, 'INSL1.0'));
+  assert.notDeepEqual(at(0.4, 'INSL1.0'), at(0.4, 'INSL1.1'));
+  // ①②③⑥ は同じ
+  for (const ch of [0, 1, 2, 5]) assert.equal(at(0.4, 'INSL1.0')[ch], at(0.4, 'INSL1.1')[ch]);
 });

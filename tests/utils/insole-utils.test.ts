@@ -8,16 +8,26 @@ import {
   ContactDetector,
   MAX_UINT16,
   OrpheInsoleUtils,
+  PRESSURE_SENSOR_LABELS_INSL1_0,
+  PRESSURE_SENSOR_LABELS_INSL1_1,
   PressureCalibrator,
   SENSOR_COUNT,
   SENSOR_LAYOUT,
   SENSOR_LAYOUT_IMAGE,
+  SENSOR_LAYOUT_IMAGE_INSL1_0,
+  SENSOR_LAYOUT_IMAGE_INSL1_1,
+  SENSOR_LAYOUT_INSL1_0,
+  SENSOR_LAYOUT_INSL1_1,
   StuckChannelMonitor,
   computeCoP,
   mirrorForSide,
+  pressureSensorLabelsFor,
+  sensorLayoutFor,
+  sensorLayoutImageFor,
   sideFromMountPosition,
   validatePress,
 } from '../../src/insole-utils.ts';
+import { insoleHardwareRevision } from '../../src/protocol/fw-info.ts';
 
 test('validatePress: 正常系', () => {
   const result = validatePress([100, 200, 300, 400, 500, 600]);
@@ -74,30 +84,89 @@ test('validatePress: エッジケース', () => {
   assert.deepEqual(original, [1, 2, 3, 4, 5, 6]);
 });
 
-test('SENSOR_LAYOUT_IMAGE / SENSOR_LAYOUT / mirrorForSide', () => {
+test('SENSOR_LAYOUT_IMAGE_INSL1_0 / SENSOR_LAYOUT_INSL1_0 / mirrorForSide', () => {
+  // 旧名は INSL1.0 の別名
+  assert.equal(SENSOR_LAYOUT_IMAGE, SENSOR_LAYOUT_IMAGE_INSL1_0);
   // 画像座標のゴールデン値
   assert.deepEqual(
-    SENSOR_LAYOUT_IMAGE.map((sensor) => [sensor.x, sensor.y]),
+    SENSOR_LAYOUT_IMAGE_INSL1_0.map((sensor) => [sensor.x, sensor.y]),
     [[0.7596, 0.1680], [0.7513, 0.3320], [0.4024, 0.2210],
       [0.5245, 0.3483], [0.2884, 0.3681], [0.5552, 0.8206]],
   );
-  assert.deepEqual(SENSOR_LAYOUT_IMAGE.map((sensor) => sensor.label),
+  assert.deepEqual(SENSOR_LAYOUT_IMAGE_INSL1_0.map((sensor) => sensor.label),
     ['P0', 'P1', 'P2', 'P3', 'P4', 'P5']);
 
-  assert.equal(SENSOR_LAYOUT.length, SENSOR_COUNT);
+  assert.equal(SENSOR_LAYOUT_INSL1_0.length, SENSOR_COUNT);
   // 足ローカル座標 = 画像座標からの変換（ゴールデン）
   // P0: imageX=0.7596, imageY=0.1680, X_RANGE=0.58, Y_RANGE=0.9
-  assert.ok(Math.abs(SENSOR_LAYOUT[0]!.x - (0.7596 - 0.5) * 0.58) < 1e-12);
-  assert.ok(Math.abs(SENSOR_LAYOUT[0]!.y - (0.5 - 0.1680) * 0.9) < 1e-12);
-  assert.equal(SENSOR_LAYOUT[5]!.label, 'P5');
+  assert.ok(Math.abs(SENSOR_LAYOUT_INSL1_0[0]!.x - (0.7596 - 0.5) * 0.58) < 1e-12);
+  assert.ok(Math.abs(SENSOR_LAYOUT_INSL1_0[0]!.y - (0.5 - 0.1680) * 0.9) < 1e-12);
+  assert.equal(SENSOR_LAYOUT_INSL1_0[5]!.label, 'P5');
 
-  const left = mirrorForSide(SENSOR_LAYOUT, 'left');
-  assert.equal(left[0]!.x, -SENSOR_LAYOUT[0]!.x);
-  assert.equal(left[0]!.y, SENSOR_LAYOUT[0]!.y, 'y is not mirrored');
-  const right = mirrorForSide(SENSOR_LAYOUT, 'right');
-  assert.equal(right[0]!.x, SENSOR_LAYOUT[0]!.x);
+  const left = mirrorForSide(SENSOR_LAYOUT_INSL1_0, 'left');
+  assert.equal(left[0]!.x, -SENSOR_LAYOUT_INSL1_0[0]!.x);
+  assert.equal(left[0]!.y, SENSOR_LAYOUT_INSL1_0[0]!.y, 'y is not mirrored');
+  const right = mirrorForSide(SENSOR_LAYOUT_INSL1_0, 'right');
+  assert.equal(right[0]!.x, SENSOR_LAYOUT_INSL1_0[0]!.x);
   // 元配列を変更しない
-  assert.ok(left !== SENSOR_LAYOUT && left[0] !== SENSOR_LAYOUT[0]);
+  assert.ok(left !== SENSOR_LAYOUT_INSL1_0 && left[0] !== SENSOR_LAYOUT_INSL1_0[0]);
+});
+
+test('SENSOR_LAYOUT は INSL1.0（FW 不明のときの判定と同じ）', () => {
+  assert.equal(SENSOR_LAYOUT, SENSOR_LAYOUT_INSL1_0);
+});
+
+test('SENSOR_LAYOUT_INSL1_1 は画像座標から INSL1.0 と同じ式で作り、ch1・2・3・6 は INSL1.0 と同じ座標', () => {
+  assert.equal(SENSOR_LAYOUT_INSL1_1.length, SENSOR_COUNT);
+  SENSOR_LAYOUT_INSL1_1.forEach((sensor, i) => {
+    const image = SENSOR_LAYOUT_IMAGE_INSL1_1[i]!;
+    assert.ok(Math.abs(sensor.x - (image.x - 0.5) * 0.58) < 1e-12, `ch${i + 1} x`);
+    assert.ok(Math.abs(sensor.y - (0.5 - image.y) * 0.9) < 1e-12, `ch${i + 1} y`);
+  });
+  for (const i of [0, 1, 2, 5]) {
+    assert.deepEqual(SENSOR_LAYOUT_INSL1_1[i], SENSOR_LAYOUT_INSL1_0[i], `ch${i + 1}`);
+  }
+  // ch1（内側つま先）は +x 側・つま先側
+  assert.ok(SENSOR_LAYOUT_INSL1_1[0]!.x > 0 && SENSOR_LAYOUT_INSL1_1[0]!.y > 0);
+  // ch4（小趾球）は ch5（土踏まず外側）よりつま先側、どちらも外側（-x）
+  assert.ok(SENSOR_LAYOUT_INSL1_1[3]!.y > SENSOR_LAYOUT_INSL1_1[4]!.y);
+  assert.ok(SENSOR_LAYOUT_INSL1_1[3]!.x < 0 && SENSOR_LAYOUT_INSL1_1[4]!.x < 0);
+});
+
+test('座標の配列と各点は凍結されていて、書き換えても既定は変わらない', () => {
+  for (const layout of [SENSOR_LAYOUT_INSL1_0, SENSOR_LAYOUT_INSL1_1, SENSOR_LAYOUT_IMAGE_INSL1_0, SENSOR_LAYOUT_IMAGE_INSL1_1]) {
+    assert.ok(Object.isFrozen(layout));
+    assert.ok(layout.every((point) => Object.isFrozen(point)));
+  }
+  const before = SENSOR_LAYOUT[0]!.x;
+  assert.throws(() => { (SENSOR_LAYOUT[0] as { x: number }).x = -before; }, TypeError);
+  assert.equal(SENSOR_LAYOUT[0]!.x, before);
+});
+
+test('SENSOR_LAYOUT_IMAGE_INSL1_1 は ch1・2・3・6 が INSL1.0 と同じで、ch4・5 だけ新しい位置', () => {
+  assert.equal(SENSOR_LAYOUT_IMAGE_INSL1_1.length, SENSOR_COUNT);
+  for (const i of [0, 1, 2, 5]) {
+    assert.deepEqual(SENSOR_LAYOUT_IMAGE_INSL1_1[i], SENSOR_LAYOUT_IMAGE_INSL1_0[i], `ch${i + 1}`);
+  }
+  assert.deepEqual(SENSOR_LAYOUT_IMAGE_INSL1_1.map((sensor) => [sensor.x, sensor.y]).slice(3, 5),
+    [[0.2757, 0.3816], [0.3347, 0.5985]]);
+  // 画像は x=1 が内側・y=0 がつま先。ch4（小趾球）は外側で、ch5（土踏まず外側）よりつま先側
+  const [ch4, ch5] = [SENSOR_LAYOUT_IMAGE_INSL1_1[3]!, SENSOR_LAYOUT_IMAGE_INSL1_1[4]!];
+  assert.ok(ch4.x < 0.5 && ch5.x < 0.5);
+  assert.ok(ch4.y < ch5.y);
+  assert.equal(sensorLayoutImageFor('INSL1.0'), SENSOR_LAYOUT_IMAGE_INSL1_0);
+  assert.equal(sensorLayoutImageFor('INSL1.1'), SENSOR_LAYOUT_IMAGE_INSL1_1);
+});
+
+test('sensorLayoutFor / pressureSensorLabelsFor はハードウェア版に合わせて返す', () => {
+  assert.equal(sensorLayoutFor('INSL1.0'), SENSOR_LAYOUT_INSL1_0);
+  assert.equal(sensorLayoutFor('INSL1.1'), SENSOR_LAYOUT_INSL1_1);
+  assert.equal(pressureSensorLabelsFor('INSL1.0'), PRESSURE_SENSOR_LABELS_INSL1_0);
+  assert.equal(pressureSensorLabelsFor('INSL1.1'), PRESSURE_SENSOR_LABELS_INSL1_1);
+  assert.deepEqual(PRESSURE_SENSOR_LABELS_INSL1_0.map((l) => l.key),
+    ['toeInside', 'midInside', 'toeOutside', 'center', 'midOutside', 'heel']);
+  assert.deepEqual(PRESSURE_SENSOR_LABELS_INSL1_1.map((l) => l.key),
+    ['toeInside', 'midInside', 'toeOutside', 'midOutside', 'archOutside', 'heel']);
 });
 
 test('computeCoP', () => {
@@ -265,7 +334,17 @@ test('OrpheInsoleUtils は名前付き export と同じメンバーをまとめ�
     SENSOR_COUNT,
     MAX_UINT16,
     SENSOR_LAYOUT_IMAGE,
+    SENSOR_LAYOUT_IMAGE_INSL1_0,
+    SENSOR_LAYOUT_IMAGE_INSL1_1,
     SENSOR_LAYOUT,
+    SENSOR_LAYOUT_INSL1_0,
+    SENSOR_LAYOUT_INSL1_1,
+    PRESSURE_SENSOR_LABELS_INSL1_0,
+    PRESSURE_SENSOR_LABELS_INSL1_1,
+    sensorLayoutFor,
+    sensorLayoutImageFor,
+    pressureSensorLabelsFor,
+    insoleHardwareRevision,
     mirrorForSide,
     validatePress,
     StuckChannelMonitor,

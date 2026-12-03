@@ -29,7 +29,10 @@ import {
   pressureToNewton,
 } from '../protocol/pressure-calibration.ts';
 import type { PressureCalibration } from '../protocol/pressure-calibration.ts';
-import type { FirmwareInfo } from '../protocol/fw-info.ts';
+import { insoleHardwareRevision } from '../protocol/fw-info.ts';
+import type { FirmwareInfo, InsoleHardwareRevision } from '../protocol/fw-info.ts';
+import { sensorLayoutFor } from '../insole-utils.ts';
+import type { InsoleSensorPoint } from '../insole-utils.ts';
 import type { OperationOptions } from '../ble/types.ts';
 import { syncDeviceTime } from '../device/time-sync.ts';
 import { normalizeQuaternionInsoleStyle, quatToEuler } from '../protocol/geometry.ts';
@@ -454,6 +457,19 @@ export class InsoleProfile implements DeviceProfile<InsoleSensorFields, InsoleCo
    * 接続中は `ble.commands.fetchPressureCalibrations()` で取り直せる。
    */
   pressure_calibrations: (PressureCalibration | null)[] | null = null;
+  /**
+   * begin() で FW から判定したハードウェア版（圧力センサーの配置）。
+   * `INSL1.1` は ④ 小趾球・⑤ 外側土踏まず、`INSL1.0` は ④ 中足部中央・⑤ 中足部外側。
+   * begin() 前は null。FW 不明は `INSL1.0`。
+   * useSharedBridge で Secondary になったタブは begin() を通らないため null のまま
+   * （computeCoP() に null を渡すと既定の SENSOR_LAYOUT = INSL1.0 で計算される）。
+   */
+  hardware_revision: InsoleHardwareRevision | null = null;
+  /**
+   * hardware_revision に合ったセンサ座標（右足基準。computeCoP() の layout に渡せる）。
+   * 配列と各点は凍結済み（左足用は mirrorForSide() で新しい配列を作る）。begin() 前と Secondary のタブでは null。
+   */
+  sensor_layout: InsoleSensorPoint[] | null = null;
   /** 校正係数の応答待ち（センサー番号 → resolve） */
   private readonly pendingCalibration = new Map<number, (calibration: PressureCalibration) => void>();
   /** begin() 時の FW 情報とログ出力先（取り直しで使う） */
@@ -518,6 +534,9 @@ export class InsoleProfile implements DeviceProfile<InsoleSensorFields, InsoleCo
     const log = context.log ?? (() => {});
     this.firmware = context.firmware;
     this.log = log;
+    this.hardware_revision = insoleHardwareRevision(context.firmware);
+    this.sensor_layout = sensorLayoutFor(this.hardware_revision);
+    log(`圧力配置: ${this.hardware_revision}（FW ${context.firmware?.name ?? '不明'}）`);
     if (this.shouldFetchPressureCalibration(context.firmware, log)) {
       // FW は圧力を含む配信モードのときだけ応答し、応答は SENSOR_VALUES の notify で届く。
       // 要求モードが圧力を含まなければ、取得の間だけ全センサーのモードにする

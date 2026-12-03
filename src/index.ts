@@ -24,7 +24,8 @@ export type {
 export { SampleEmitter } from './device/sample-emitter.ts';
 export type { SampleEmitMeta, SampleListener } from './device/sample-emitter.ts';
 export { attachLegacyCallbacks, fieldToGotName } from './device/legacy.ts';
-export type { FirmwareInfo } from './protocol/fw-info.ts';
+export type { FirmwareInfo, InsoleHardwareRevision } from './protocol/fw-info.ts';
+export { INSL1_1_FIRMWARE_EXCEPTIONS, INSL1_1_FIRMWARE_VERSION, encodeFirmwareName, insoleHardwareRevision } from './protocol/fw-info.ts';
 
 // ── プロファイル（CORE） ──────────────────────────────────────────
 export {
@@ -219,6 +220,7 @@ export type {
   InsolePressFlag,
   InsolePressValidation,
   InsolePressureCalibrationJSON,
+  InsolePressureSensorLabel,
   InsoleSensorPoint,
   StuckChannelMonitorOptions,
 } from './insole-utils.ts';

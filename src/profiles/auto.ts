@@ -11,6 +11,8 @@
 import type { BleRequestDeviceOptions } from '../ble/web-bluetooth.ts';
 import type { BeginContext, DeviceMode, DeviceProfile } from '../device/profile.ts';
 import type { PressureCalibration } from '../protocol/pressure-calibration.ts';
+import type { InsoleHardwareRevision } from '../protocol/fw-info.ts';
+import type { InsoleSensorPoint } from '../insole-utils.ts';
 import { orpheCharacteristics } from '../protocol/uuids.ts';
 import type { CharacteristicId } from '../protocol/uuids.ts';
 import { CoreProfile } from './core.ts';
@@ -108,6 +110,16 @@ export class AutoProfile implements DeviceProfile<AutoSensorFields, AutoCommands
   /** INSOLE の個体別圧力校正係数。CORE・接続前は null */
   get pressure_calibrations(): (PressureCalibration | null)[] | null {
     return this.resolved === this.insole ? this.insole.pressure_calibrations : null;
+  }
+
+  /** INSOLE のハードウェア版（圧力センサーの配置）。CORE・接続前は null */
+  get hardware_revision(): InsoleHardwareRevision | null {
+    return this.resolved === this.insole ? this.insole.hardware_revision : null;
+  }
+
+  /** hardware_revision に合ったセンサ座標（右足基準）。CORE・接続前は null */
+  get sensor_layout(): InsoleSensorPoint[] | null {
+    return this.resolved === this.insole ? this.insole.sensor_layout : null;
   }
 
   storageKey(id: number): string {
