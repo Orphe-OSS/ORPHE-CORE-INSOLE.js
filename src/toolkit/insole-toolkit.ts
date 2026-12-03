@@ -40,8 +40,8 @@ export interface InsoleToolkitOptions extends InsoleToolkitSessionOptions {
 /** InsoleToolkit が操作する ORPHE INSOLE（実機またはシミュレータ） */
 export type ToolkitInsole = OrpheCoreInsole<InsoleSensorFields, InsoleCommands, InsoleProfile>;
 
-/** シミュレータに差し替えたスロット */
-const simulatedSlots = new Set<number>();
+/** シミュレータに差し替えたスロットと、そのとき使ったシミュレータ設定（比較用の JSON） */
+const simulatedSlots = new Map<number, string>();
 
 function createToolkitInsole(id: number): ToolkitInsole {
   return new OrpheCoreInsole({
@@ -77,6 +77,9 @@ function insole(no: number): ToolkitInsole {
  * @param options sensorDataMode / outputs / profile / fifo / gait / simulator と begin() のオプション。
  *   fifo: false / gait: false でその機能を設定画面から選べなくする。
  *   simulator: true で実機の代わりに createInsoleSimulator() の擬似 INSOLE を使う。
+ *   simulator: { firmware: 'O-L4R5-35xx-BC-INSL-1-0001-20261005-01', preset: 'walk' } のように
+ *   createInsoleSimulator() の設定も渡せる（FW 名で圧力配置 INSL1.0 / INSL1.1 を切り替えられる）。
+ *   同じスロットで設定を変えて呼び直すと、シミュレータを作り直す（同じ設定なら作り直さない）。
  */
 export function buildInsoleToolkit(
   parent_element: Element,
@@ -97,11 +100,17 @@ export function buildInsoleToolkit(
     options.outputs = { sensorValues: true, stepAnalysis: false };
   }
 
-  if (options.simulator === true && !simulatedSlots.has(insole_id)) {
-    insoles[insole_id] = createInsoleSimulator(insole_id, {}, {
-      events: { onError: (error) => console.error('InsoleToolkit:', error) },
-    });
-    simulatedSlots.add(insole_id);
+  if (options.simulator) {
+    const simulatorOptions = options.simulator === true ? {} : options.simulator;
+    const settingsKey = JSON.stringify(simulatorOptions);
+    if (simulatedSlots.get(insole_id) !== settingsKey) {
+      // 設定（firmware / preset など）が前回と違えば、古いシミュレータを切断して作り直す
+      if (simulatedSlots.has(insole_id)) insoles[insole_id]?.reset();
+      insoles[insole_id] = createInsoleSimulator(insole_id, simulatorOptions, {
+        events: { onError: (error) => console.error('InsoleToolkit:', error) },
+      });
+      simulatedSlots.set(insole_id, settingsKey);
+    }
   }
   const adapters: InsoleSessionAdapters = {
     FifoClass: options.fifo === false ? null : FifoRecorder as unknown as new (insole: never, options: never) => InsoleSessionFifo,

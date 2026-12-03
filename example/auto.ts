@@ -11,8 +11,8 @@
  *
  * 複数台つなぎたい場合はこのページを台数ぶん開く（SDK 側は 1 インスタンス 1 台）。
  */
-import { FifoRecorder, OrpheCoreInsole, autoProfile, insoleStreamingModeOf } from '../src/index.ts';
-import type { AutoSensorFields } from '../src/index.ts';
+import { FifoRecorder, OrpheCoreInsole, autoProfile, insoleHardwareRevision, insoleStreamingModeOf } from '../src/index.ts';
+import type { AutoSensorFields, InsoleHardwareRevision } from '../src/index.ts';
 
 /** モード id → 画面に出す名前。ここに無いモード（INSOLE の歩容解析）はセレクタに出さない */
 const MODE_LABELS: Record<string, string> = {
@@ -216,6 +216,21 @@ async function applyInsoleMode(mode: string): Promise<void> {
   log(`streamingMode ${streamingMode} に切替`);
 }
 
+/**
+ * ハードウェア版ごとの ④⑤ の表示名（キーは press.values の添字）。data-ch-name の要素に入れる。
+ * INSL1.1: ④ 小趾球・⑤ 土踏まず外側 / INSL1.0: ④ 中足部中央・⑤ 中足部外側
+ */
+const CH_NAMES: Record<InsoleHardwareRevision, Record<number, string>> = {
+  'INSL1.1': { 3: '④小趾球', 4: '⑤土踏外' },
+  'INSL1.0': { 3: '④中足中', 4: '⑤中足外' },
+};
+function applyPressureLayout(revision: InsoleHardwareRevision): void {
+  for (const el of document.querySelectorAll<HTMLElement>('[data-ch-name]')) {
+    const name = CH_NAMES[revision][Number(el.dataset.chName)];
+    if (name) el.textContent = name;
+  }
+}
+
 // ── 接続 ────────────────────────────────────────────────────────────
 const connectButton = q<HTMLButtonElement>('[data-connect]');
 const fwEl = q<HTMLElement>('[data-fw]');
@@ -228,9 +243,11 @@ async function connect(): Promise<void> {
     // readFirmwareInfo() は失敗しても null を返すだけなので、接続の成否は別に見る
     if (!ble.isConnected()) throw new Error('デバイスに接続できませんでした');
     log(`${profile.kind} と判別`);
-    fwEl.textContent = firmware
+    const revision = profile.kind === 'insole' ? insoleHardwareRevision(firmware) : null;
+    if (revision) applyPressureLayout(revision);
+    fwEl.textContent = (firmware
       ? `FW リリース日 ${firmware.releasedAt.toLocaleDateString()}`
-      : 'FW 情報を取得できませんでした（モードは絞り込みません）';
+      : 'FW 情報を取得できませんでした（モードは絞り込みません）') + (revision ? `・圧力配置 ${revision}` : '');
     buildModeOptions();
     await applyMode();
   } catch (error) {

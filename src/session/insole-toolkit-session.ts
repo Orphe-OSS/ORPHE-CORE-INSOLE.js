@@ -8,6 +8,7 @@
 
 import { parseInsoleSensorValues } from '../profiles/insole.ts';
 import type { InsoleParseOptions } from '../profiles/insole.ts';
+import type { InsoleSimulatorOptions } from '../simulator/insole-simulator.ts';
 import { FifoRecorder } from '../fifo/recorder.ts';
 import { InsoleGait } from '../gait/analyzer.ts';
 
@@ -201,7 +202,8 @@ export interface InsoleToolkitSessionOptions extends Record<string, unknown> {
   streamingMode?: number;
   sensorDataMode?: InsoleSensorDataMode;
   outputs?: Partial<InsoleToolkitOutputs>;
-  simulator?: boolean;
+  /** true または createInsoleSimulator() の設定（例 `{ firmware: 'O-L4R5-35xx-BC-INSL-1-0001-20261005-01' }`）で擬似 INSOLE を使う */
+  simulator?: boolean | InsoleSimulatorOptions;
   fifo?: ModuleCallbacks | false;
   gait?: ModuleCallbacks | false;
   onError?: (error: unknown, snapshot: InsoleToolkitSessionSnapshot) => void;

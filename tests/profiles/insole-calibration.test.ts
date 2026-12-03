@@ -23,6 +23,7 @@ import {
 } from '../../src/protocol/pressure-calibration.ts';
 import type { PressureCalibration } from '../../src/protocol/pressure-calibration.ts';
 import { fwPayload } from '../helpers/fw-payload.ts';
+import { SENSOR_LAYOUT_INSL1_0, SENSOR_LAYOUT_INSL1_1 } from '../../src/insole-utils.ts';
 import { calibrationPayload } from '../helpers/calibration-payload.ts';
 import { MemoryStorage, MockBluetooth, MockDevice } from '../helpers/mock-bluetooth.ts';
 
@@ -99,7 +100,7 @@ function makeInsole(options: HarnessOptions = {}) {
     .map(w => (w[0] === 0x0d ? `mode:${w[1]}` : `req:${w[2]}`));
   /** 圧力校正のログだけ */
   const calibrationLogs = () => logs.filter(l => l.message.startsWith('圧力校正'));
-  return { ble, bluetooth, device, profile, info, sensor, requests, errors, writeSequence, calibrationLogs };
+  return { ble, bluetooth, device, profile, info, sensor, requests, errors, logs, writeSequence, calibrationLogs };
 }
 
 function pressPacket(values: number[]): DataView {
@@ -182,6 +183,34 @@ test('FW 不明（GET_FW_NAME なし）: 旧 FW として扱い取得しない',
   await h.ble.begin('SENSOR_VALUES', { streamingMode: 4 });
   assert.deepEqual(h.requests, []);
   assert.equal(h.profile.pressure_calibrations, null);
+});
+
+test('圧力配置: INSL-1-0001 の FW は INSL1.1 の配置を持ち、ログに出す', async () => {
+  const h = makeInsole({ fw: fwPayload(2026, 10, 5, { buildId: 'OL4R535xxBCINSL', major: 1, minor: 1 }) });
+  assert.equal(h.profile.hardware_revision, null);
+  assert.equal(h.profile.sensor_layout, null);
+  await h.ble.begin('SENSOR_VALUES', { streamingMode: 4 });
+  assert.equal(h.profile.hardware_revision, 'INSL1.1');
+  assert.equal(h.profile.sensor_layout, SENSOR_LAYOUT_INSL1_1);
+  assert.ok(h.logs.some(l => l.message === '圧力配置: INSL1.1（FW OL4R535xxBCINSL-1-0001-20261005-01）'));
+});
+
+test('圧力配置: 例外 INSL-1-0000-20260622-01 は INSL1.1、それ以外の INSL-1-0000 は INSL1.0', async () => {
+  const exception = makeInsole({ fw: fwPayload(2026, 6, 22, { buildId: 'OL4R535xxBCINSL', major: 1, minor: 0 }) });
+  await exception.ble.begin('SENSOR_VALUES', { streamingMode: 4 });
+  assert.equal(exception.profile.hardware_revision, 'INSL1.1');
+
+  const old = makeInsole({ fw: fwPayload(2026, 5, 10, { buildId: 'OL4R535xxBCINSL', major: 1, minor: 0 }) });
+  await old.ble.begin('SENSOR_VALUES', { streamingMode: 4 });
+  assert.equal(old.profile.hardware_revision, 'INSL1.0');
+  assert.equal(old.profile.sensor_layout, SENSOR_LAYOUT_INSL1_0);
+});
+
+test('圧力配置: FW 不明は INSL1.0', async () => {
+  const h = makeInsole({ fw: null });
+  await h.ble.begin('SENSOR_VALUES', { streamingMode: 4 });
+  assert.equal(h.profile.hardware_revision, 'INSL1.0');
+  assert.ok(h.logs.some(l => l.message === '圧力配置: INSL1.0（FW 不明）'));
 });
 
 test('プレースホルダ（func 0・全係数 1.0）の ch だけ既定係数に戻す', async () => {

@@ -210,6 +210,38 @@ const calibrations = await ble.commands.fetchPressureCalibrations({ timeoutMs: 1
 
 動作例は `example/calibrated-pressure.html` にあります。
 
+#### 圧力センサーの配置（INSL1.0 / INSL1.1）
+
+INSOLE は個体によって、圧力センサー ④⑤ の位置が違います。`press.values[i]` はどちらもセンサー i + 1 の値で、並び順は同じです。
+
+| ch | INSL1.1（新配置） | INSL1.0（旧配置） |
+|---|---|---|
+| ① | つま先内側 | つま先内側 |
+| ② | 母趾球 | 母趾球 |
+| ③ | つま先外側 | つま先外側 |
+| ④ | **小趾球（外側中足部）** | 中足部中央 |
+| ⑤ | **土踏まず外側** | 中足部外側 |
+| ⑥ | 踵 | 踵 |
+
+`begin()` で FW 名から版を判定し、`ble.profile.hardware_revision` に入れます。判定は次のとおりです。
+
+- FW が `INSL-1-0001` 以降（`INSL-1-0002` なども含む）なら INSL1.1。
+- 例外として `INSL-1-0000-20260622-01` も INSL1.1。
+- それ以外と FW 不明は INSL1.0。
+
+判定関数は `insoleHardwareRevision(firmware)` として export しています。
+
+CoP（`OrpheInsoleUtils.computeCoP`）の既定の座標 `SENSOR_LAYOUT` は、FW 不明のときと同じ INSL1.0 です。INSL1.1 の個体や記録には `ble.profile.sensor_layout`（判定した版に合う座標）か `SENSOR_LAYOUT_INSL1_1` を渡してください。座標の配列と各点は凍結しているので、左足用には `mirrorForSide()` で新しい配列を作ります。`useSharedBridge` で Secondary になったタブは `begin()` を通らないため、`hardware_revision` / `sensor_layout` は `null` のままです（`computeCoP` は既定の INSL1.0 で計算します）。旧名の `SENSOR_LAYOUT_IMAGE` は INSL1.0 の画像座標として残しています（deprecated）。インソール写真の上に印を描くときは、`sensorLayoutImageFor(revision)`（`SENSOR_LAYOUT_IMAGE_INSL1_0` / `SENSOR_LAYOUT_IMAGE_INSL1_1`）で画像比率の座標を取れます。
+
+```ts
+await ble.begin('SENSOR_VALUES', { streamingMode: 4 });
+console.log(ble.profile.hardware_revision);                     // 'INSL1.1' | 'INSL1.0'
+const { computeCoP, mirrorForSide, pressureSensorLabelsFor } = OrpheInsoleUtils;
+const layout = mirrorForSide(ble.profile.sensor_layout!, 'left'); // 左足は x を反転
+ble.on('press', (press) => console.log(computeCoP(press.values, layout)));
+console.log(pressureSensorLabelsFor(ble.profile.hardware_revision!).map((l) => l.ja));
+```
+
 ### FIFO バッファ収録
 
 COREは20260125以降、INSOLEは20260510以降のFWが必要です（COREの20260905より前のFWは蓄積数を返しませんが、収録できます）。既知の非対応FWでは開始を拒否します。FW情報が取得できない場合はモードを絞り込まないため、`availableModes` にFIFOがあっても対応確認済みとは限りません。
@@ -307,7 +339,19 @@ ble.on('press', (press) => draw(press.values));
 await ble.begin('SENSOR_VALUES', { streamingMode: 4 });
 ```
 
-FIFO・歩容解析（STEP_ANALYSIS）・FW 情報は持ちません。`buildInsoleToolkit(…, { simulator: true })` でも使えます。
+FIFO・歩容解析（STEP_ANALYSIS）・圧力校正係数の応答は持ちません。`buildInsoleToolkit(…, { simulator: true })` でも使えます。
+
+FW 情報は、既定では持ちません（FW 不明として扱い、圧力配置は INSL1.0）。`firmware` に FW 名を渡すと GET_FW_NAME で返し、合成データの圧力配置もその FW から判定した版に合わせます。
+
+```ts
+const ble = createInsoleSimulator(0, { preset: 'walk', firmware: 'O-L4R5-35xx-BC-INSL-1-0001-20261005-01' });
+await ble.begin('SENSOR_VALUES', { streamingMode: 4 });
+console.log(ble.profile.hardware_revision); // 'INSL1.1'
+```
+
+接続 UI では `buildInsoleToolkit(…, { simulator: { firmware: '…' } })` のように、`simulator` に同じ設定を渡せます。同じスロットで設定を変えて呼び直すと、シミュレータを作り直します。
+
+FW のリリース日によって、`availableModes` に FIFO・STEP_ANALYSIS が並ぶようになります。ただしシミュレータはそれらに応答しません。形式の違う FW 名を渡すと、作成時に `RangeError` になります。
 
 ### アドバタイズの監視（INSOLE）
 
