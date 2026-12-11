@@ -89,12 +89,25 @@ ORPHE CORE 3.0 のセンサ軸は、長辺が Y（▽ マークの指す向き�
 | `src/missions.js` | 各ステップのクリア判定 |
 | `src/simulator.js` | 仮想の CORE（デモとお手本）。姿勢と位置の台本から加速度・角速度を作る |
 | `src/scene.js` / `src/charts.js` / `src/instruments.js` | 3D ビュー / 波形 / レッスン内の計器 |
+| `src/core-shape.js` | 3D ビューに描く CORE の筐体の形（生成物。下の「CORE の形」を参照） |
 | `src/i18n.js` | 文言（ja / en） |
 | `src/vec.js` | ベクトル・クォータニオン、軸の対応 |
 | `src/sonify.js` / `src/sound.js` | 動き → 音程と音量の対応（テストできるよう Web Audio から分離） / Web Audio での再生と効果音 |
 | `src/theme.js` | 黒背景 / 白背景。色は `motion-basics.css` の変数にまとめ、Canvas 描画はここ経由で同じ値を読む |
 
 判定と信号処理のテストは `tests/motion-basics/`（`npm test`）。
+
+## CORE の形
+
+3D ビューの CORE は、筐体の CAD モデルから作った軽いメッシュ（約 750 面）を Canvas 2D で描いている。
+ロゴと ▽ は製品写真の位置に合わせて上面に描く。
+
+`src/core-shape.js` は `tools/build-core-shape.mjs` の生成物で、手では編集しない。CAD の OBJ（mm 単位。パネル・窓・下ケースの 3 ボディ）から、
+頂点を 1.5 mm 格子でまとめ、外から見えない面を取り除いた外形だけを書き出す。CAD ファイル自体はこのリポジトリに含めていない。
+
+```sh
+node example/motion-basics/tools/build-core-shape.mjs <筐体の OBJ> [格子の大きさ mm]
+```
 
 ## 注意
 

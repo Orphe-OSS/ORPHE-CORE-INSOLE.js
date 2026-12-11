@@ -2,16 +2,18 @@
 // acceleration as an arrow and the measured rotation as arcs on three rings.
 //
 // Drawn on a 2D canvas with a parallel (orthographic) projection, so no WebGL or library is needed:
-// each face of the case is a parallelogram, and the logo is painted through an affine transform.
+// the case is a small mesh made from its CAD model (core-shape.js) whose visible triangles are painted
+// far to near, and the logo is painted through an affine transform.
 //
 // Frames: "world" has +Z up; the view looks from the front and above (+Y is away from the viewer).
 
-import { DEG, clamp, dot, len, qrot, scale, toBody, toSensor, unit } from './vec.js';
+import { DEG, clamp, cross, dot, len, qrot, scale, sub, toBody, toSensor, unit } from './vec.js';
 import { palette, withAlpha } from './theme.js';
+import { CORE_EDGES, CORE_FACES, CORE_HALF, CORE_MATERIALS, CORE_PRINT, CORE_VERTICES } from './core-shape.js';
 
 export const AXIS_NAMES = Object.freeze(['X', 'Y', 'Z']);
 
-const HALF = [14.5, 22.5, 7]; // half size of the case [mm]: width, length, thickness
+const HALF = CORE_HALF; // half size of the case [mm]: width, length, thickness
 const CAM_AZ = -24 * DEG;
 const CAM_EL = 32 * DEG;
 const GROUND_Z = -26; // desk surface, relative to the middle of the view [mm]
@@ -19,10 +21,54 @@ const VIEW_RADIUS = 76; // world radius that must fit in the canvas [mm]
 const RING_RADIUS = 39;
 const OFFSET_SCALE = 170; // demo motion: metres → mm on screen (shrunk so a 30 cm slide fits)
 const LIGHT = unit([-0.45, -0.55, 0.7]);
-const FACES = [
-  // normal axis, sign, u axis, v axis  (u × v = outward normal)
-  [0, 1, 1, 2], [0, -1, 2, 1], [1, 1, 2, 0], [1, -1, 0, 2], [2, 1, 0, 1], [2, -1, 1, 0],
-];
+// The case is black whatever the page theme: matte panel, smoky translucent windows, lower shell.
+const SURFACE = { panel: [50, 54, 64], window: [74, 83, 101], shell: [39, 42, 51] };
+const CASE_LINE = 'rgb(122, 128, 141)'; // outline (opaque: it is built from overlapping strokes)
+const CASE_CREASE = 'rgba(255, 255, 255, 0.13)'; // where two surfaces meet
+const PRINT = 'rgba(255, 255, 255, 0.92)'; // logo and ▽
+const SOFT_COS = Math.cos(50 * DEG); // faces meeting at less than this angle are shaded as one curved surface
+
+/** The mesh in the case's own frame (+x right edge, +y logo end, +z out of the logo face) [mm]. */
+const MESH = (() => {
+  const points = [];
+  for (let i = 0; i < CORE_VERTICES.length; i += 3) points.push([CORE_VERTICES[i] / 100, CORE_VERTICES[i + 1] / 100, CORE_VERTICES[i + 2] / 100]);
+  const faces = [];
+  for (let i = 0; i < CORE_FACES.length; i += 4) {
+    const a = CORE_FACES[i], b = CORE_FACES[i + 1], c = CORE_FACES[i + 2];
+    const material = CORE_FACES[i + 3];
+    const normal = unit(cross(sub(points[b], points[a]), sub(points[c], points[a]))) ?? [0, 0, 1];
+    faces.push({ a, b, c, normal, shading: normal, material });
+  }
+  // Shading uses a normal averaged with the neighbours across every soft edge (twice), so the few flat
+  // facets a rounded corner is made of read as one curved surface. Flat areas and real creases are unchanged.
+  const sides = new Map();
+  faces.forEach((face, n) => {
+    for (const [p, q] of [[face.a, face.b], [face.b, face.c], [face.c, face.a]]) {
+      const key = p < q ? p * 65536 + q : q * 65536 + p;
+      sides.set(key, [...(sides.get(key) ?? []), n]);
+    }
+  });
+  const soft = faces.map(() => []);
+  for (const pair of sides.values()) {
+    if (pair.length !== 2) continue;
+    const [one, other] = [faces[pair[0]], faces[pair[1]]];
+    if (one.material !== other.material || dot(one.normal, other.normal) < SOFT_COS) continue;
+    soft[pair[0]].push(pair[1]);
+    soft[pair[1]].push(pair[0]);
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    const next = faces.map((face, n) => unit(soft[n].reduce((sum, m) => [sum[0] + faces[m].shading[0], sum[1] + faces[m].shading[1], sum[2] + faces[m].shading[2]], face.shading)) ?? face.normal);
+    faces.forEach((face, n) => { face.shading = next[n]; });
+  }
+  const edges = [];
+  for (let i = 0; i < CORE_EDGES.length; i += 4) edges.push({ a: CORE_EDGES[i], b: CORE_EDGES[i + 1], f1: CORE_EDGES[i + 2], f2: CORE_EDGES[i + 3] });
+  return { points, faces, edges };
+})();
+// the printed marks lie on the top panel, which leans a little: height change per mm along x and y
+const PRINT_SLOPE = [-CORE_PRINT.normal[0] / CORE_PRINT.normal[2], -CORE_PRINT.normal[1] / CORE_PRINT.normal[2]];
+
+/** A vector given in the case's frame, expressed with the case's three axes as they stand in the view. */
+const along = (basis, v) => [0, 1, 2].map((i) => v[0] * basis[0][i] + v[1] * basis[1][i] + v[2] * basis[2][i]);
 
 /** Arrow length [mm] for an acceleration: linear up to 1.5 G, then compressed so 16 G still fits. */
 const accLength = (g) => 24 * Math.min(g, 1.5) + 7 * Math.log2(Math.max(1, g / 1.5));
@@ -151,7 +197,7 @@ export function createScene(canvas) {
     return [...build(pts), ...build(pts.reverse())];
   }
 
-  function drawGround(corners, lift) {
+  function drawGround(outline, lift) {
     const ring = [];
     for (let i = 0; i < 72; i++) {
       const a = (i / 72) * 2 * Math.PI;
@@ -173,7 +219,7 @@ export function createScene(canvas) {
       line(project([-125, g, GROUND_Z]), project([125, g, GROUND_Z]), palette().groundGrid, 1);
     }
     // shadow straight below the case
-    const shadow = hull(corners.map((p) => project([p[0], p[1], GROUND_Z])));
+    const shadow = hull(outline.map((p) => project([p[0], p[1], GROUND_Z])));
     ctx.beginPath();
     shadow.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
     ctx.closePath();
@@ -184,80 +230,126 @@ export function createScene(canvas) {
     ctx.restore();
   }
 
-  function shade(base, brightness) {
-    const b = clamp(brightness, 0, 1.6);
-    return `rgb(${Math.round(base[0] * b)}, ${Math.round(base[1] * b)}, ${Math.round(base[2] * b)})`;
+  // brightness comes in a few dozen steps, so the colour strings are made once and reused
+  const SHADES = 40;
+  const shades = new Map();
+  function shade(material, brightness) {
+    const level = Math.round(clamp(brightness, 0, 1.6) * SHADES);
+    const key = material * 100 + level;
+    let colour = shades.get(key);
+    if (!colour) {
+      const base = SURFACE[CORE_MATERIALS[material]];
+      const b = level / SHADES;
+      colour = `rgb(${Math.round(base[0] * b)}, ${Math.round(base[1] * b)}, ${Math.round(base[2] * b)})`;
+      shades.set(key, colour);
+    }
+    return colour;
   }
 
-  /** Paints one face of the case through an affine transform: face coordinates are millimetres, +y towards v. */
-  function drawFace(centre, basis, face, dim) {
-    const [k, sign, ui, vi] = face;
-    const normal = scale(basis[k], sign);
-    const nd = projectDir(normal);
-    if (nd[2] <= 0.0001) return;
-    const u = projectDir(basis[ui]);
-    const v = projectDir(basis[vi]);
-    const origin = project([centre[0] + normal[0] * HALF[k], centre[1] + normal[1] * HALF[k], centre[2] + normal[2] * HALF[k]]);
-    const hu = HALF[ui], hv = HALF[vi];
-    const light = 0.62 + 0.55 * Math.max(0, dot(normal, LIGHT));
-    const isTop = k === 2 && sign > 0;
-    ctx.save();
-    ctx.transform(u[0], u[1], v[0], v[1], origin[0], origin[1]);
-    ctx.beginPath();
-    ctx.roundRect(-hu, -hv, 2 * hu, 2 * hv, k === 2 ? 4.5 : 1.2);
-    ctx.fillStyle = shade(isTop ? [52, 57, 68] : [40, 44, 53], light * (dim ? 0.8 : 1));
-    ctx.fill();
-    if (isTop) {
-      // translucent side windows
-      ctx.fillStyle = 'rgba(255,255,255,0.055)';
-      for (const s of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(s * 13.4, 7);
-        ctx.lineTo(s * 9.2, 2.5);
-        ctx.lineTo(s * 7.4, -19.5);
-        ctx.lineTo(s * 13.4, -19.5);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.scale(1, -1); // text and marks are authored with +y down
-      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.lineWidth = 0.95;
-      // logo mark: two facing brackets
-      ctx.beginPath();
-      ctx.moveTo(-0.9, -15.2);
-      ctx.lineTo(-2.6, -15.2);
-      ctx.arcTo(-4.6, -15.2, -4.6, -13.2, 2);
-      ctx.arcTo(-4.6, -11.2, -2.6, -11.2, 2);
-      ctx.lineTo(-0.9, -11.2);
-      ctx.moveTo(0.9, -15.2);
-      ctx.lineTo(2.6, -15.2);
-      ctx.arcTo(4.6, -15.2, 4.6, -13.2, 2);
-      ctx.arcTo(4.6, -11.2, 2.6, -11.2, 2);
-      ctx.lineTo(0.9, -11.2);
-      ctx.stroke();
-      ctx.font = '600 3.6px -apple-system, "Helvetica Neue", Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('O R P H E', 0, -7.4);
-      // ▽ mark near the far end
-      ctx.beginPath();
-      ctx.moveTo(-1.7, 16);
-      ctx.lineTo(1.7, 16);
-      ctx.lineTo(0, 18.8);
+  // The case is painted in overlapping layers, so it cannot simply be drawn half transparent: while
+  // nothing has been received yet it is painted opaque on a spare canvas, which is then laid over the view.
+  let spare = null;
+  let nameWidth = 0; // measured width of the printed name
+
+  /**
+   * Paints the case: its outline, the triangles that face the viewer from far to near, the creases, and
+   * what is printed on the top panel.
+   * @param {CanvasRenderingContext2D} ctx  where to paint (the view, or the spare canvas)
+   * @param {number[][]} world  the mesh's points in the view frame (see `render`)
+   */
+  function drawCase(ctx, centre, basis, world, dim) {
+    const screen = world.map(project);
+    // the line of sight and the light, seen from the case: one dot product per face instead of turning each normal
+    const sight = basis.map((axis) => projectDir(axis)[2]);
+    const light = basis.map((axis) => dot(axis, LIGHT));
+    const facing = new Array(MESH.faces.length);
+    const visible = [];
+    MESH.faces.forEach((face, i) => {
+      facing[i] = dot(face.normal, sight) > 1e-4;
+      if (!facing[i]) return;
+      visible.push({ face, depth: screen[face.a][2] + screen[face.b][2] + screen[face.c][2], light: 0.62 + 0.55 * Math.max(0, dot(face.shading, light)) });
+    });
+    visible.sort((p, q) => p.depth - q.depth);
+    const trace = (face) => {
+      ctx.moveTo(screen[face.a][0], screen[face.a][1]);
+      ctx.lineTo(screen[face.b][0], screen[face.b][1]);
+      ctx.lineTo(screen[face.c][0], screen[face.c][1]);
       ctx.closePath();
-      ctx.fill();
-    }
-    // outline with an even width: build the path in face space, stroke in screen space
-    ctx.restore();
+    };
     ctx.save();
-    ctx.transform(u[0], u[1], v[0], v[1], origin[0], origin[1]);
+    ctx.lineJoin = 'round';
+    // outline: every triangle stroked wide in one colour; the fills that follow leave only the rim showing
     ctx.beginPath();
-    ctx.roundRect(-hu, -hv, 2 * hu, 2 * hv, k === 2 ? 4.5 : 1.2);
-    ctx.restore();
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    for (const { face } of visible) trace(face);
+    ctx.strokeStyle = CASE_LINE;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.lineWidth = 0.9; // each triangle is also stroked in its own colour, which closes the hairline gaps between neighbours
+    for (const { face, light } of visible) {
+      const colour = shade(face.material, light * (dim ? 0.8 : 1));
+      ctx.beginPath();
+      trace(face);
+      ctx.fillStyle = colour;
+      ctx.strokeStyle = colour;
+      ctx.fill();
+      ctx.stroke();
+    }
+    // creases between two surfaces that are both in view
+    ctx.beginPath();
+    for (const edge of MESH.edges) {
+      if (!facing[edge.f1] || !facing[edge.f2]) continue;
+      ctx.moveTo(screen[edge.a][0], screen[edge.a][1]);
+      ctx.lineTo(screen[edge.b][0], screen[edge.b][1]);
+    }
+    ctx.strokeStyle = CASE_CREASE;
     ctx.lineWidth = 1;
     ctx.stroke();
+    ctx.restore();
+
+    // logo, name and ▽ on the top panel: print coordinates are millimetres, +y towards the logo end
+    if (dot(CORE_PRINT.normal, sight) <= 0.02) return;
+    const u = projectDir(along(basis, [1, 0, PRINT_SLOPE[0]]));
+    const v = projectDir(along(basis, [0, 1, PRINT_SLOPE[1]]));
+    const origin = project(along(basis, [0, 0, CORE_PRINT.height]).map((x, i) => x + centre[i]));
+    ctx.save();
+    ctx.transform(u[0], u[1], v[0], v[1], origin[0], origin[1]);
+    ctx.scale(1, -1); // text and marks are authored with +y down
+    ctx.strokeStyle = PRINT;
+    ctx.fillStyle = PRINT;
+    ctx.lineWidth = 0.8;
+    ctx.lineCap = 'butt';
+    // logo mark: two facing brackets
+    ctx.beginPath();
+    ctx.moveTo(-0.75, -16.5);
+    ctx.lineTo(-2.2, -16.5);
+    ctx.arcTo(-3.5, -16.5, -3.5, -15, 1.3);
+    ctx.arcTo(-3.5, -13.4, -2.2, -13.4, 1.3);
+    ctx.lineTo(-0.75, -13.4);
+    ctx.moveTo(0.75, -16.5);
+    ctx.lineTo(2.2, -16.5);
+    ctx.arcTo(3.5, -16.5, 3.5, -15, 1.3);
+    ctx.arcTo(3.5, -13.4, 2.2, -13.4, 1.3);
+    ctx.lineTo(0.75, -13.4);
+    ctx.stroke();
+    // the name, set to its printed width whatever font the system has
+    ctx.font = '600 2.7px -apple-system, "Helvetica Neue", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const name = 'O R P H E';
+    nameWidth ||= Math.max(1, ctx.measureText(name).width);
+    ctx.save();
+    ctx.translate(0, -10.7);
+    ctx.scale(11 / nameWidth, 1);
+    ctx.fillText(name, 0, 0);
+    ctx.restore();
+    // ▽ near the other end: the sensor's +Y points the way it points
+    ctx.beginPath();
+    ctx.moveTo(-1, 18.1);
+    ctx.lineTo(1, 18.1);
+    ctx.lineTo(0, 19.9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   /**
@@ -291,15 +383,13 @@ export function createScene(canvas) {
     const toView = s.q ? (sensorVec) => turn(qrot(s.q, sensorVec)) : (sensorVec) => toBody(s.axes, sensorVec);
     const basis = [0, 1, 2].map((k) => toView(toSensor(s.axes, [k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0])));
     const sensor = [0, 1, 2].map((i) => toView([i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0]));
-    // the lowest corner rests on the desk; `hover` lifts the case while it is being handled
-    const reach = HALF[0] * Math.abs(basis[0][2]) + HALF[1] * Math.abs(basis[1][2]) + HALF[2] * Math.abs(basis[2][2]);
+    // the lowest point of the case rests on the desk; `hover` lifts it while it is being handled
+    const turned = MESH.points.map((p) => along(basis, p));
+    const reach = -turned.reduce((lowest, p) => Math.min(lowest, p[2]), 0);
     const centre = s.offset ? scale(s.offset, OFFSET_SCALE) : [0, 0, 0];
     centre[2] += GROUND_Z + reach + (s.hover ?? 0);
-    const corners = [];
-    for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) {
-      corners.push([0, 1, 2].map((i) => centre[i] + a * HALF[0] * basis[0][i] + b * HALF[1] * basis[1][i] + c * HALF[2] * basis[2][i]));
-    }
-    drawGround(corners, centre[2] - reach - GROUND_Z);
+    const world = turned.map((p) => [p[0] + centre[0], p[1] + centre[1], p[2] + centre[2]]);
+    drawGround(world, centre[2] - reach - GROUND_Z);
 
     const centre2d = project(centre);
     const at = (v) => {
@@ -424,7 +514,23 @@ export function createScene(canvas) {
 
     ctx.globalAlpha = s.q ? 1 : 0.55;
     for (const draw of back) draw();
-    for (const face of FACES) drawFace(centre, basis, face, !s.q);
+    if (s.q) {
+      drawCase(ctx, centre, basis, world, false);
+    } else {
+      spare ??= document.createElement('canvas');
+      if (spare.width !== canvas.width || spare.height !== canvas.height) {
+        spare.width = canvas.width;
+        spare.height = canvas.height;
+      }
+      const layer = spare.getContext('2d');
+      layer.setTransform(dpr, 0, 0, dpr, 0, 0);
+      layer.clearRect(0, 0, width, height);
+      drawCase(layer, centre, basis, world, true);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(spare, 0, 0); // with the 0.55 set above
+      ctx.restore();
+    }
     for (const draw of front) draw();
     ctx.lineCap = 'butt';
     for (const draw of labels) draw();
