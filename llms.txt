@@ -1,0 +1,89 @@
+# ORPHE-CORE-INSOLE.js
+
+> Web Bluetooth SDK for ORPHE CORE (IMU) and ORPHE INSOLE (pressure + IMU).
+> This guide describes repository version 0.6.0. Prefer the checked-out source over older examples.
+> Japanese terminology: gait = 歩容. Never invent firmware support or hardware test results.
+
+## Sources
+- Home: https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js/
+- Get started: https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js/start/
+- Workshops: https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js/workshop/
+- Research: https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js/research/
+- English pages: the same paths under https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js/en/
+- Guide: https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js/develop/
+- API: https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js/api_doc/
+- Source: https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js (src/index.ts = public exports; src/browser.ts = browser entry)
+- README: https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/blob/main/README.md
+- Examples: https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js-EXAMPLE/play/
+- Example source/conventions: https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js-EXAMPLE (catalog.json, AGENTS.md)
+- Sample recordings: https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js/sample-data/
+
+## Load
+Browser: <script src="https://cdn.jsdelivr.net/gh/Orphe-OSS/ORPHE-CORE-INSOLE.js@v0.6.0/dist/browser/orphe-core-insole.js"></script>
+Public APIs are in OrpheCoreInsoleJS, not top-level globals. Compatibility globals Orphe / OrpheInsole also exist.
+Optional toolkit: matching dist/browser/orphe-core-insole-toolkit.js AFTER the SDK; requires Bootstrap 5 and bootstrap-icons.
+No npm registry install is documented: package.json is private:true, with no exports/types fields.
+Build from source (Node.js >=22 per README):
+  git clone https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js.git
+  cd ORPHE-CORE-INSOLE.js
+  npm install
+  npm run build
+  npm run build:browser
+Build produces dist/index.js and .d.ts plus sibling modules. Preserve the whole dist directory structure in a bundler project; import by its actual path. Do not assume a bare 'orphe-core-insole' import resolves.
+
+## Core API (signatures abbreviated; see actual types)
+const { OrpheCoreInsole, coreProfile, insoleProfile } = OrpheCoreInsoleJS;
+const ble = new OrpheCoreInsole({ profile: coreProfile(), id: 0 });
+- new OrpheCoreInsole(options?: OrpheCoreInsoleOptions): profile, id, events, deviceGuard, bluetooth, storage, sharedBridge, etc.
+- coreProfile(options?) / insoleProfile(options?) / autoProfile(options?). Omitted profile = autoProfile.
+- ble.on(field, listener) => unsubscribe function. '*' receives a whole parsed sample. Event keys/payload types infer from profile.
+- ble.onEvent('onConnect' | 'onDisconnect' | 'onError' | ..., listener) => unsubscribe.
+- ble.onRaw((uuid, data: DataView) => ...) => unsubscribe. Argument order differs from legacy gotData.
+- ble.begin(notificationType?, options?) => Promise<unknown>. Call directly from user gesture; catch cancellation/errors.
+- ble.stop(): void.
+- ble.readFirmwareInfo(); ble.availableModes; ble.firmware.
+- ble.readDateTime(); ble.syncTime(); ble.transport (low-level I/O).
+- begin options include autoReconnect, forceDeviceSelection, useSharedBridge; INSOLE streamingMode; CORE range.
+
+## Modes and rates
+CORE default is STEP_ANALYSIS, NOT SENSOR_VALUES. Always explicitly request SENSOR_VALUES for live IMU.
+CORE SENSOR_VALUES: acceleration, gyro, quaternion, euler; existing landing page says 50–200 Hz, header 50 parses 200 Hz batched samples. STEP_ANALYSIS: step-triggered gait, stride, pronation; not a fixed 30 Hz callback. STEP_ANALYSIS_AND_SENSOR_VALUES enables both.
+INSOLE begin('SENSOR_VALUES', { streamingMode: 4 }) is default: all sensors, 100 samples/s, 50 packets/s.
+INSOLE streamingMode 1: quaternion + gyro + acceleration, no pressure, 200 samples/s, 50 packets/s.
+INSOLE streamingMode 3: gyro + acceleration + pressure, no quaternion/euler, 200 samples/s, 50 packets/s.
+Modes source: src/modes/core.ts and src/modes/insole.ts. STREAMING_4 is a mode ID, not a begin() type: use insoleStreamingModeOf(id) or the explicit numeric option.
+availableModes filters known firmware dates; unknown firmware may show modes without confirming support.
+
+## Fields, units, axes and time
+- acc / gyro: normalised -1..1, NOT physical units.
+- converted_acc: {x,y,z,...stamp} in G, includes gravity.
+- converted_gyro: {x,y,z,...stamp} in degrees/second.
+- quat: {w,x,y,z,...stamp}. three.js set() uses x,y,z,w; normalise and validate sensor-to-model alignment.
+- euler: {roll,pitch,yaw}, radians about X/Y/Z respectively. It has NO stamp.
+- INSOLE press.values: six raw ADC channels. converted_press.values: six loads in N, NOT Pa.
+- New facade timestamp: epoch ms reconstructed from packet time on the current date; serial_number = packet serial, packet_number = frame within packet. CORE header 40 has no stamp. Do not treat receive time as sample time.
+- on('*', sample) provides sample fields together. Notification frequency ble_frequency is not sample frequency. lost_data contains {serial,prev}.
+- CORE steps_number: {value}, gait: {steps, standing_phase_duration, swing_phase_duration,...}; durations in s. Do not invent units for undocumented fields.
+CORE 3.0 physical-axis source: examples/motion-basics/README.md: long edge Y (triangle direction positive), short edge X, logo-face outward Z, right handed. Verify actual mounting. Do not assume this mapping for INSOLE IMU.
+Slots id=0/1 are application assignments, not left/right detection. CORE commands.setMountPosition: 0 left instep, 1 right instep, 2 left sole, 3 right sole.
+
+## Commands
+After connection, use ble.commands; commands differ by profile.
+CORE: readDeviceInformation(), writeDeviceInformation(settings), setRange({acc?,gyro?}), setLED(on:boolean|number, pattern?:number), setLEDBrightness(value), setMountPosition(0|1|2|3), resetAttitude(), resetAnalysisLogs(). LED pattern 0..4, brightness 0..255; acceleration ranges 2/4/8/16 G; gyro 250/500/1000/2000 degrees/s.
+INSOLE: readDeviceInformation(), setDataStreamingMode(1|3|4), resetAnalysisLogs(), fetchPressureCalibrations({timeoutMs?,retries?}?). No CORE LED methods or new writeDeviceInformation API on this profile.
+Pressure calibration source: src/profiles/insole.ts. Firmware date >=20260428 fetches per-channel coefficients at begin(); unavailable channels use the default formula. Never assume all channels calibrated. profile.pressure_calibrations holds {func,coefficients} entries or null.
+
+## Recording, gait, pressure, simulation, sharing
+- const fifo = new FifoRecorder(ble, {stopOnLoss:true}); fifo.onSamples=(id,samples)=>...; fifo.onDataLoss=info=>...; await fifo.start() returns boolean; await fifo.stop(); fifo.download('capture.csv'). Default stopOnLoss is false. FIFO carries acceleration/gyro and INSOLE pressure, not quaternion. Internal timing uses about 208 Hz; CSV timestamps retain legacy 5 ms frame steps (src/fifo/protocol.ts). Inspect framesPerPacket, ringCapacity and loss reports; do not promise lossless output. CORE threshold 20260125; INSOLE 20260510. Unknown FW does not confirm FIFO.
+- const gait = new InsoleGait(ble); gait.onGait=(id,row)=>...; await gait.start() after connection; await gait.stop(); gait.download(). Rows contain distance_m, stance_phase_s, swing_phase_s, foot_angle_deg, cadence_hz, speed_mps, etc.; nullable values remain null. From firmware 20260924, INSOLE gait notifies on steps only; silence while stationary is expected.
+- OrpheInsoleUtils.computeCoP(values, layout, {minLoad?}) gives {x,y,load,isValid,flags}. Its declared input is raw/normalised press.values, not unbounded converted newtons (src/insole-utils.ts:424–457). Keep named-zone N displays separate from raw-value CoP; synthetic ADC plus fallback conversion is not a hardware accuracy claim. Use profile.sensor_layout AFTER begin(), mirrorForSide(layout,'left'|'right'), and check isValid. Coordinates are dimensionless foot-local, y toward toe, x medial for the right-foot layout. INSL1.0 and INSL1.1 have different channel 4/5 positions. Shared secondary profile layout/revision can be null; do not silently assume the correct revision.
+- createInsoleSimulator(id=0, {preset:'walk'|'stand'|'sway', frames?, loop?, firmware?}) returns an OrpheCoreInsole using fake Bluetooth. begin('SENSOR_VALUES',{streamingMode:4}); stop() when done. Supports live streaming ONLY, not FIFO/gait/calibration replies. frames: {device?,t?,serial?,packet_number?,acc?,gyro?,quat?,press?,euler?}; t ms, acc G, gyro degrees/s, pressure raw ADC. Frames are consumed in array order; frame.t is ignored for playback pacing (src/simulator/insole-simulator.ts:240–285). Timing follows the selected streaming mode, not original recorded intervals. CSV needs conversion to frames; no arbitrary CSV loader. Synthetic output is not a real measurement.
+- begin('SENSOR_VALUES',{useSharedBridge:true}) shares a slot on the same origin. Keep primary tab open; secondary receives forwarded samples. Inspect ble.sharedBridgeRole. This is not connection persistence after closing/navigating the owner. Start from HUB for multi-page games.
+- Two devices: separate instances/ids/buttons; deviceGuard(device) must return null to allow or an error message to reject, NOT a boolean.
+
+## Pitfalls and checks
+Use HTTPS or localhost, a user-gesture connection button and feature detection (navigator.bluetooth). Chrome/Edge desktop and Android; iOS Bluefy. Explain unsupported Safari/Firefox instead of failing silently. Show cancellation, disconnection and errors; test reconnect. Never claim mocks prove hardware operation.
+For real hardware, record actual device/FW used; verify mounting, axis signs, left/right, mode, field arrival, units, time and missing packets. Do not fill verified-FW tables with guesses.
+Migration: setup() unnecessary; gotConvertedAcc -> on('converted_acc',...); lifecycle -> onEvent; commands -> ble.commands; getDateTime/syncCoreTime -> readDateTime/syncTime. Since v0.2.0 toolkit instances are OrpheCoreInsole. attachLegacyCallbacks(instance) preserves got* assignments. Compatibility pressure entries use {sensor_index,func,coeffs}; missing channels are null entries, unlike the old all-or-nothing behavior.
+Privacy: no device names, identifiers, raw personal sensor streams or arbitrary user text in analytics. Use the shared OrpheSite contract, guard if absent, and do not add trackers.
+License: LICENSE.md is the authoritative source-available ORPHE usage policy, not MIT/OSI open source. Defined educational/non-commercial/personal/prototype/free-app uses are free; commercial uses need a separate agreement. Redistribution must include unchanged policy/copyright. Not a medical device or diagnostic tool.

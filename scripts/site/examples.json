@@ -1,0 +1,54 @@
+{
+  "source": "Orphe-OSS/ORPHE-CORE-INSOLE.js-EXAMPLE/catalog.json",
+  "schema_version": "0.3.0",
+  "entries": [
+    {
+      "id": "udon",
+      "title": "Udon Kneading Game",
+      "path": "UDON/",
+      "thumbnail": "assets/images/site/home/udon.png",
+      "device": "both",
+      "sourceThumbnail": "_thumbnails/udon.png"
+    },
+    {
+      "id": "visualize",
+      "title": "VISUALIZE",
+      "path": "VISUALIZE/",
+      "thumbnail": "assets/images/site/home/visualize.png",
+      "device": "both",
+      "sourceThumbnail": "_thumbnails/visualize.png"
+    },
+    {
+      "id": "gait-report",
+      "title": "Gait Report",
+      "path": "gait-report/",
+      "thumbnail": "assets/images/site/home/insole-gait-report.svg",
+      "device": "insole",
+      "sourceThumbnail": "_thumbnails/insole-gait-report.svg"
+    },
+    {
+      "id": "game-pingpong",
+      "title": "Ping Pong Game",
+      "path": "GAME-PINGPONG/",
+      "thumbnail": "assets/images/site/home/pingpong.png",
+      "device": "core",
+      "sourceThumbnail": "_thumbnails/pingpong.png"
+    },
+    {
+      "id": "game-super-hurdle",
+      "title": "SUPER VIRTUAL HURDLE",
+      "path": "GAME-SUPER-HURDLE/",
+      "device": "both",
+      "thumbnail": "assets/images/site/home/hero-hurdle.jpg",
+      "sourceThumbnail": "_thumbnails/super-hurdle.png"
+    },
+    {
+      "id": "game-super-pingpong",
+      "title": "Super Ping Pong",
+      "path": "GAME-SUPER-PINGPONG/",
+      "device": "core",
+      "thumbnail": "assets/images/site/home/hero-pingpong.jpg",
+      "sourceThumbnail": "_thumbnails/super-pingpong.png"
+    }
+  ]
+}
