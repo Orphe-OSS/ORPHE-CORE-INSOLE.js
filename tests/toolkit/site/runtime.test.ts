@@ -174,3 +174,12 @@ test('SDK site click labels are counted by name, any other name as custom', () =
   b.api.track('start-connect'); b.api.track('door'); b.api.track('made-up-label');
   assert.deepEqual(paths(b).slice(before), ['ev/sdk-start/start-connect', 'ev/sdk-start/door', 'ev/sdk-start/custom']);
 });
+test('examples site labels and result keys are counted by name; unknown result keys stay local', () => {
+  const b = browser({ config: { page: 'game-pingpong' } }), before = b.calls.length;
+  b.api.track('gallery-open'); b.api.track('play-course-select'); b.api.track('measure-done');
+  b.api.result(result({ game: 'game-pingpong', metrics: { p1Score: 12, reactionMs: 240, madeUpKey: 3 } }));
+  const sent = paths(b).slice(before);
+  assert.deepEqual(sent.filter(p => p?.startsWith('ev/')), ['ev/game-pingpong/gallery-open', 'ev/game-pingpong/play-course-select', 'ev/game-pingpong/measure-done']);
+  assert.ok(sent.some(p => p?.startsWith('result/game-pingpong/p1score/'))); assert.ok(sent.some(p => p?.startsWith('result/game-pingpong/reactionms/')));
+  assert.ok(!sent.some(p => /madeupkey/i.test(p || ''))); assert.equal(b.api.history()[0]!.metrics.madeUpKey, 3);
+});
