@@ -17,6 +17,9 @@ import * as coreToolkit from './core-toolkit.ts';
 import * as insoleToolkit from './insole-toolkit.ts';
 import * as companionToolkit from './core-companion-toolkit.ts';
 
+export { site, configureOrpheSite } from './site/index.ts';
+import './site/index.ts';
+
 const globals = globalThis as Record<string, unknown>;
 
 const { orpheCore: _orpheCore, setOrpheCore, ...companion } = companionToolkit;

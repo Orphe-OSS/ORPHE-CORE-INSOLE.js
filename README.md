@@ -1,4 +1,4 @@
-# ORPHE Core-Insole.js
+# ORPHE-CORE-INSOLE.js
 
 ORPHE CORE / ORPHE INSOLE を Web Bluetooth で扱う SDK。
 
@@ -36,9 +36,9 @@ jsDelivr から配信しています。`@v<version>` には [リリースタグ]
 
 ```html
 <!-- SDK 本体。公開 API はグローバル OrpheCoreInsoleJS に入る -->
-<script src="https://cdn.jsdelivr.net/gh/Orphe-OSS/ORPHE-CORE-INSOLE.js@v0.3.0/dist/browser/orphe-core-insole.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Orphe-OSS/ORPHE-CORE-INSOLE.js@v0.6.0/dist/browser/orphe-core-insole.js"></script>
 <!-- 接続 UI（buildCoreToolkit / buildInsoleToolkit）を使う場合のみ。SDK 本体の後に読み込む -->
-<script src="https://cdn.jsdelivr.net/gh/Orphe-OSS/ORPHE-CORE-INSOLE.js@v0.3.0/dist/browser/orphe-core-insole-toolkit.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Orphe-OSS/ORPHE-CORE-INSOLE.js@v0.6.0/dist/browser/orphe-core-insole-toolkit.js"></script>
 <script>
   const { OrpheCoreInsole, coreProfile } = OrpheCoreInsoleJS;
   const ble = new OrpheCoreInsole({ profile: coreProfile() });
@@ -381,6 +381,44 @@ buildInsoleToolkit(document.querySelector('#toolkit1'), 'INSOLE 01', 1, { stream
 insoles[1].on('press', (press) => { /* … */ });
 const session = getInsoleToolkitSession(1);   // 計測（リアルタイム / FIFO / 歩容）の制御
 ```
+
+### サイト機能（v0.6.0 から）
+
+Toolkitには、アクセス計測・このブラウザ内のゲーム結果・不具合や要望の報告画面が含まれます。自動で有効になるのは公式のSDK・サンプルサイトだけです。自分のサイトやlocalhostでは、明示的に有効にするまで通信・保存・イベント監視・UI追加を行いません。自分のサイトで使う場合は、送信先を自分のものに置き換え、接続UIを作る前に設定します。詳しくは[サイト機能](docs/site-features.md)をご覧ください。
+
+The toolkit includes access analytics, browser-local game results and a feedback dialog, introduced in **v0.6.0**. They activate automatically only on the official SDK and examples sites. Elsewhere, including localhost, they make no requests, access no storage, attach no listeners and add no UI until explicitly enabled. Configure your own destinations before building the connection UI; see [site features](docs/site-features.md).
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/Orphe-OSS/ORPHE-CORE-INSOLE.js@v0.6.0/dist/browser/orphe-core-insole.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Orphe-OSS/ORPHE-CORE-INSOLE.js@v0.6.0/dist/browser/orphe-core-insole-toolkit.js"
+  data-page="MY-GAME" data-lang="ja" data-feedback-button="hidden"></script>
+<script>
+  // 自分のサイトでのみ必要です。送信先は自分のものに置き換えます。
+  // Only needed on your own site. Replace both destinations with yours.
+  configureOrpheSite({
+    enabled: true,
+    site: 'my-site',
+    analytics: { endpoint: 'https://YOUR-SITE.goatcounter.com/count' },
+    results: true,
+    feedback: { repo: 'YOUR-ACCOUNT/YOUR-REPO', button: 'hidden' }
+  });
+  // ゲーム終了時に1回だけ呼びます。Call once when a play ends.
+  function recordFinishedPlay(score, durationS) {
+    window.OrpheSite && OrpheSite.result({
+      game: 'MY-GAME', outcome: 'finish', metrics: { score, durationS }
+    });
+  }
+  // 自分の報告ボタンのclickハンドラーから呼びます。
+  // Call from your own feedback button's click handler.
+  function openFeedback() {
+    window.OrpheSite && OrpheSite.feedback.open({ kind: 'bug' });
+  }
+</script>
+```
+
+`data-feedback-button="hidden"` はToolkitのヘッダーとフローティングボタンを非表示にします。ページ側のボタンから `OrpheSite.feedback.open()` を呼べます。ゲーム中は `feedback.hide()`、メニューに戻ったら `feedback.show()` を使います。`hidden` 指定は `show()` でも解除されません。接続UIが不要なページは、SDK本体を読み込まず `orphe-core-insole-site.js`（縮小版 `.min.js`）だけを使えます。両バンドルを読み込んでも、サイト機能は1つのインスタンスを共有します。
+
+Use `data-feedback-button="hidden"` when the page frame owns the feedback button; it can call `OrpheSite.feedback.open()`. Call `feedback.hide()` during play and `feedback.show()` on menus. `show()` does not override the configured hidden button. Pages without a connection UI can load only `orphe-core-insole-site.js` (or `.min.js`), without the SDK. Both bundles share a single site instance.
 
 ### エラー
 

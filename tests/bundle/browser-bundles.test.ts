@@ -55,3 +55,44 @@ for (const suffix of ['.js', '.min.js']) {
     assert.equal(g.orpheCore, companion);
   });
 }
+
+// The standalone bundle is independent, and both loading orders preserve one instance.
+import { Window } from 'happy-dom';
+import type { OrpheSiteInternalApi, SiteWindow } from '../../src/toolkit/site/types.ts';
+for (const suffix of ['.js', '.min.js']) {
+  for (const order of ['site-first', 'toolkit-first']) {
+    test(`site bundle ${suffix}, ${order}: one instance, one page view, same globals`, () => {
+      const w = new Window({ url: 'https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js-EXAMPLE/play/?sitekit-debug=1' }) as unknown as SiteWindow;
+      const calls: string[] = []; w.fetch = ((url: string) => { calls.push(String(url)); return Promise.resolve({}); }) as unknown as typeof fetch; w.console.info = () => {};
+      const context = vm.createContext(w);
+      const run = (name: string) => vm.runInContext(readFileSync(`${root}dist/browser/orphe-core-insole${name}${suffix}`, 'utf8'), context);
+      if (order === 'site-first') run('-site'); else { run(''); run('-toolkit'); }
+      const first = w.OrpheSite as OrpheSiteInternalApi;
+      assert.equal(typeof first.result, 'function'); assert.equal(first.enabled, true);
+      if (order === 'site-first') { run(''); run('-toolkit'); } else run('-site');
+      assert.equal(w.OrpheSite, first); assert.equal(w.configureOrpheSite, first.configure); assert.equal(calls.length, 1);
+      first.result({ game: 'GAME-PINGPONG', outcome: 'finish', metrics: { score: 12 } });
+      assert.equal(first.history('GAME-PINGPONG').length, 1);
+      w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
+      assert.equal(w.document.querySelectorAll('#orphe-site-kit').length, 1);
+      first.configure({ enabled: false });
+    });
+  }
+  for (const href of ['https://example.com/', 'http://localhost/', 'file:///tmp/index.html']) {
+    test(`standalone ${suffix} truly inert on ${href}, with script attributes`, () => {
+      const w = new Window({ url: href }) as unknown as SiteWindow;
+      const tag = w.document.createElement('script'); tag.setAttribute('data-page', 'private-id'); tag.setAttribute('data-site', 'sdk'); tag.setAttribute('data-feedback-button', 'hidden');
+      Object.defineProperty(w.document, 'currentScript', { value: tag });
+      const attempts: string[] = [], fail = (name: string) => () => { attempts.push(name); throw Error(name); };
+      Object.defineProperty(w, 'localStorage', { get: fail('storage') }); w.fetch = fail('fetch'); w.navigator.sendBeacon = fail('beacon');
+      w.Image = fail('Image') as unknown as typeof Image; w.addEventListener = fail('listener'); w.document.addEventListener = fail('listener');
+      w.document.createElement = fail('element'); w.document.documentElement.appendChild = fail('insert');
+      const code = readFileSync(`${root}dist/browser/orphe-core-insole-site${suffix}`, 'utf8');
+      vm.runInContext(code, vm.createContext(w));
+      const api = w.OrpheSite as OrpheSiteInternalApi;
+      assert.equal(api.enabled, false); assert.equal(typeof w.configureOrpheSite, 'function'); api.feedback.open(); api.result({ game: 'x', outcome: 'finish' }); api.optOut(true);
+      assert.deepEqual(attempts, []);
+      assert.ok(!code.includes('requestDevice')); assert.ok(!code.includes('navigator.bluetooth'));
+    });
+  }
+}

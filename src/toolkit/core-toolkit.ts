@@ -8,8 +8,9 @@
  */
 import { BleSharedBridge, CORE_ACC_RANGES, CORE_GYRO_RANGES, OrpheCoreInsole, coreProfile } from '../index.ts';
 import type { BeginOptions, CoreCommands, CoreProfile, CoreSensorFields } from '../index.ts';
-import { buildElement, byId } from './dom.ts';
-import { duplicateDeviceGuard } from './device-guard.ts';
+import { appendToolkitFeedback, buildElement, byId } from './dom.ts';
+import { duplicateDeviceGuard, toolkitSiteCall, toolkitSiteConnection, toolkitSiteWatchDisconnect } from './device-guard.ts';
+import { site } from './site/index.ts';
 
 /** buildCoreToolkit() のオプション（残りのキーは begin() へ透過する） */
 export interface CoreToolkitOptions extends Record<string, unknown> {
@@ -56,6 +57,9 @@ export const cores: ToolkitCore[] = [createToolkitCore(0), createToolkitCore(1)]
 
 /** cores の別名 */
 export const bles = cores;
+
+// Rebuilding a header must not retain stale providers or consume the site's provider cap.
+const siteProviders = new Map<number, () => Record<string, string | number | boolean>>();
 
 const toolkitOptions = new Map<number, CoreToolkitOptions>();
 const connecting = new Set<number>();
@@ -115,6 +119,14 @@ export function buildCoreToolkit(
     else if (options.range.gyro == 500) options.range.gyro = 1;
     else if (options.range.gyro == 250) options.range.gyro = 0;
   }
+
+  if (!siteProviders.has(core_id)) siteProviders.set(core_id, () => ({
+    toolkit: 'core', slot: core_id, profile: 'core',
+    connected: core(core_id).isConnected(),
+    mode: byId<HTMLSelectElement>(`select_notify${core_id}`)?.value || byId<HTMLInputElement>(`switch_ble${core_id}`)?.getAttribute('notification') || notification,
+    firmware: core(core_id).isConnected() ? core(core_id).firmware?.name || '' : '',
+  }));
+  toolkitSiteCall(() => site.diagnostics(siteProviders.get(core_id)!));
 
   const div_form_check = buildElement('div', '', 'form-ckeck form-switch d-flex', '', parent_element);
   div_form_check.id = `core_toolkit${core_id}`;
@@ -243,6 +255,7 @@ export function buildCoreToolkit(
       void switchCoreBluetoothDevice(core_id, options);
     });
   }
+  appendToolkitFeedback(div_form_check);
 }
 
 /**
@@ -257,6 +270,7 @@ export function guardCoreToolkitBluetooth(options: CoreToolkitGuardOptions = {})
   const canUseWebBluetooth = window.isSecureContext && !!(navigator as { bluetooth?: unknown }).bluetooth && !isEmbeddedBrowser;
 
   if (canUseWebBluetooth) return true;
+  toolkitSiteCall(() => site.ble('unsupported'));
 
   coreIds.forEach(function (coreId) {
     const switchBle = byId<HTMLInputElement>(`switch_ble${coreId}`);
@@ -304,6 +318,8 @@ export async function toggleCoreModule(dom: HTMLInputElement, options: CoreToolk
     rejectDuplicates.set(number, options.rejectDuplicateDevices !== false);
     wireToolkitUi(ble);
 
+    toolkitSiteWatchDisconnect(ble);
+    const finishSiteConnection = toolkitSiteConnection(ble);
     connecting.add(number);
     dom.disabled = true;
     try {
@@ -316,6 +332,7 @@ export async function toggleCoreModule(dom: HTMLInputElement, options: CoreToolk
         await ble.begin(notification, connectOptions);
       }
     } catch (error) {
+      finishSiteConnection(error);
       const sw = byId<HTMLInputElement>(`switch_ble${number}`);
       if (sw) sw.checked = false;
       const ui = byId(`ui${number}`);
@@ -323,6 +340,7 @@ export async function toggleCoreModule(dom: HTMLInputElement, options: CoreToolk
       ble.reportError(error);
       return;
     } finally {
+      finishSiteConnection(undefined, ble.isConnected());
       connecting.delete(number);
       dom.disabled = false;
     }
@@ -365,6 +383,8 @@ export async function switchCoreBluetoothDevice(no: number, options: CoreToolkit
   rejectDuplicates.set(no, options.rejectDuplicateDevices !== false);
   wireToolkitUi(ble);
 
+  toolkitSiteWatchDisconnect(ble);
+  const finishSiteConnection = toolkitSiteConnection(ble);
   try {
     if (uiEl) uiEl.style.visibility = 'hidden';
     ble.releaseSharedBridge();
@@ -373,9 +393,12 @@ export async function switchCoreBluetoothDevice(no: number, options: CoreToolkit
     if (sw) sw.checked = !!ret;
     if (ret && uiEl) uiEl.style.visibility = 'visible';
   } catch (error) {
+    finishSiteConnection(error);
     if (sw) sw.checked = false;
     if (uiEl) uiEl.style.visibility = 'hidden';
     ble.reportError(error);
+  } finally {
+    finishSiteConnection(undefined, ble.isConnected());
   }
 }
 
