@@ -234,14 +234,20 @@ test('ページの ZIP リンク・サイズ・試技名が trials.json と一�
 
   // Act
   const pages = ['sample-data/index.html', 'en/sample-data/index.html'].map((file) => outputs[file] ?? '');
-  const landings = ['index.html', 'en/index.html'].map((file) => outputs[file] ?? '');
+  // LP（scripts/landing/build.mjs が生成）は ZIP を直接配らず、利用条件のある sample-data ページへ案内する
+  const landings = ['index.html', 'ja/index.html', 'en/index.html'].map((file) => read(file));
 
   // Assert
   const allLink = `href="${base}${manifest.release.allArchive}"`;
   const allSize = `ZIP · ${megabytes(manifest.release.allArchiveBytes)} MB</span>`;
-  for (const html of [...pages, ...landings]) {
+  for (const html of pages) {
     assert.ok(html.includes(allLink), 'link to the full archive');
     assert.ok(html.includes(allSize), `full archive size ${allSize}`);
+  }
+  for (const html of landings) {
+    assert.ok(!html.includes(base), 'the landing page does not link to the archives directly');
+    assert.match(html, /href="[^"]*sample-data\/"/, 'the landing page links to the sample-data page');
+    assert.match(html, /href="[^"]*sample-data\/#terms"/, 'the landing page links to the terms of use');
   }
   for (const html of pages) {
     for (const trial of manifest.trials) {
