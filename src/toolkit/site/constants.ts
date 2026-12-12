@@ -18,6 +18,12 @@ export const EVENT_NAMES = ['tutorial-step', 'ready', 'start', 'restart', 'pause
   'link', 'door', 'toc', 'card', 'cta', 'tab', 'checklist', 'code-copy', 'home', 'github', 'api', 'feedback-open', 'hero-demo', 'example-open', 'run-sample',
   'home-terminal', 'home-sample-data', 'home-code', 'build-hello', 'start-connect', 'start-check-core', 'start-check-insole', 'start-dashboard', 'start-help',
   'workshop-prepare', 'workshop-plan', 'workshop-hub', 'workshop-help', 'research-sample', 'research-replay', 'research-record', 'research-help', 'research-data-terms',
-  'sample-link', 'sample-source', 'sample-download'];
-export const METRIC_NAMES = ['score', 'durations', 'duration', 'times', 'time', 'distance', 'hits', 'misses', 'accuracy', 'combo', 'rounds', 'steps', 'height', 'speed'];
+  'sample-link', 'sample-source', 'sample-download',
+  // Fixed labels of the examples site: gallery, play hub, asset kit and the measuring pages.
+  'gallery-open', 'gallery-filter', 'gallery-search', 'gallery-language', 'play-course-select', 'play-next', 'play-language', 'play-connection-share', 'play-progress-reset', 'play-stop-open',
+  'kiosk-on', 'kiosk-auto-return', 'asset-view', 'asset-export', 'audio-start', 'calibration-read', 'export-csv', 'measure-start', 'measure-done', 'mode-change', 'record-saved'];
+// Compared in lower case. The second line is the result keys the examples already record (two-player and per-side keys included).
+export const METRIC_NAMES = ['score', 'durations', 'duration', 'times', 'time', 'distance', 'hits', 'misses', 'accuracy', 'combo', 'rounds', 'steps', 'height', 'speed',
+  'distancem', 'drops', 'enemiesremaining', 'lefthits', 'leftscore', 'lowerhits', 'maxcombo', 'missilesremaining', 'p1hits', 'p1rank', 'p1score', 'p1steps', 'p1times',
+  'p2hits', 'p2rank', 'p2score', 'p2steps', 'p2times', 'penaltys', 'rally', 'rank', 'reactionms', 'righthits', 'rightscore', 'shots', 'upperhits', 'winner', 'winnertimes'];
 export const OUTBOUND_HOSTS = ['github.com', 'orphe.io', 'www.orphe.io', 'www.goatcounter.com'];

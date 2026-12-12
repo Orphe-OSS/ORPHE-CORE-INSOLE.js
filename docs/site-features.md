@@ -56,7 +56,7 @@ OrpheSite.track('tutorial-step', { step: 3 });
 const recent = OrpheSite.history('GAME-PINGPONG'); // このブラウザーの新しい記録から
 ```
 
-`metrics` は有限数のみ、最大12項目です。名前、デバイス番号、生のセンサー値は渡さないでください。独自のゲーム名・数値項目・区間はローカル履歴に残せますが、通信は固定語彙に制限します。未知のゲーム名は `other`、未知の操作名は `custom` になります。操作名の固定語彙は、ゲーム用の `tutorial-step` / `ready` / `start` / `restart` / `pause` / `resume` と、SDK サイトのクリック用ラベルです（一覧は `src/toolkit/site/constants.ts` の `EVENT_NAMES`）。数値は固定区間にまとめ、正確な値や `mode` は送信しません。`buckets` の独自区間はローカル専用です。
+`metrics` は有限数のみ、最大12項目です。名前、デバイス番号、生のセンサー値は渡さないでください。独自のゲーム名・数値項目・区間はローカル履歴に残せますが、通信は固定語彙に制限します。未知のゲーム名は `other`、未知の操作名は `custom` になります。操作名の固定語彙は、ゲーム用の `tutorial-step` / `ready` / `start` / `restart` / `pause` / `resume` と、SDK サイト・examples サイトの操作ラベルです（一覧は `src/toolkit/site/constants.ts` の `EVENT_NAMES`）。通信する数値項目の名前も固定です（同じファイルの `METRIC_NAMES`。大文字・小文字は区別しません）。数値は固定区間にまとめ、正確な値や `mode` は送信しません。`buckets` の独自区間はローカル専用です。
 
 ```html
 <button id="feedback" type="button">不具合・要望</button>
