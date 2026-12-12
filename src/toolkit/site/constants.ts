@@ -16,7 +16,7 @@ export const PAGE_IDS = ["gallery", "stats", "privacy", "play", "other", "hub", 
 // Play events of the examples, then the fixed click labels of the SDK site pages. Any other name is counted as 'custom'.
 export const EVENT_NAMES = ['tutorial-step', 'ready', 'start', 'restart', 'pause', 'resume', 'custom',
   'link', 'door', 'toc', 'card', 'cta', 'tab', 'checklist', 'code-copy', 'home', 'github', 'api', 'feedback-open', 'hero-demo', 'example-open', 'run-sample',
-  'home-terminal', 'home-sample-data', 'home-code', 'build-hello', 'start-connect', 'start-check-core', 'start-check-insole', 'start-dashboard', 'start-help',
+  'home-terminal', 'home-sample-data', 'home-code', 'home-gallery', 'product-core', 'product-insole', 'shop-core', 'shop-insole', 'build-hello', 'start-connect', 'start-check-core', 'start-check-insole', 'start-dashboard', 'start-help',
   'workshop-prepare', 'workshop-plan', 'workshop-hub', 'workshop-help', 'research-sample', 'research-replay', 'research-record', 'research-help', 'research-data-terms',
   'sample-link', 'sample-source', 'sample-download',
   // Fixed labels of the examples site: gallery, play hub, asset kit and the measuring pages.
@@ -26,4 +26,4 @@ export const EVENT_NAMES = ['tutorial-step', 'ready', 'start', 'restart', 'pause
 export const METRIC_NAMES = ['score', 'durations', 'duration', 'times', 'time', 'distance', 'hits', 'misses', 'accuracy', 'combo', 'rounds', 'steps', 'height', 'speed',
   'distancem', 'drops', 'enemiesremaining', 'lefthits', 'leftscore', 'lowerhits', 'maxcombo', 'missilesremaining', 'p1hits', 'p1rank', 'p1score', 'p1steps', 'p1times',
   'p2hits', 'p2rank', 'p2score', 'p2steps', 'p2times', 'penaltys', 'rally', 'rank', 'reactionms', 'righthits', 'rightscore', 'shots', 'upperhits', 'winner', 'winnertimes'];
-export const OUTBOUND_HOSTS = ['github.com', 'orphe.io', 'www.orphe.io', 'www.goatcounter.com'];
+export const OUTBOUND_HOSTS = ['github.com', 'orphe.io', 'www.orphe.io', 'shop.orphe.io', 'www.goatcounter.com'];

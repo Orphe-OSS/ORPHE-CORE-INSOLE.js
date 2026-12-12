@@ -187,16 +187,14 @@ test('Unsupported browser is explained without attempting connection', async () 
   } finally { await window.happyDOM.close(); }
 });
 
-test('CDN version matches package version; source has no imports and SVGs exist', () => {
+test('CDN version matches package version; source has no imports and images exist', () => {
   const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   for (const snippet of snippets.filter((s) => s.lang === 'html')) {
     assert.ok(snippet.code.includes(`@v${version}/dist/browser/orphe-core-insole.js`));
   }
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'site-content/develop.mjs'), 'utf8'), /^import\s/m);
-  for (const name of ['flow', 'axes', 'modes', 'fork-map']) {
-    const svg = fs.readFileSync(path.join(root, `assets/images/site/develop/${name}.svg`), 'utf8');
-    assert.match(svg, /role="img"/);
-  }
+  const content = fs.readFileSync(path.join(root, 'site-content/develop.mjs'), 'utf8');
+  for (const [, src] of content.matchAll(/'(assets\/images\/[^']+)'/g)) assert.ok(fs.existsSync(path.join(root, src!)), src);
 });
 
 test('Recorded CSV replay validates input and receives recorded acceleration', async () => {

@@ -146,7 +146,8 @@ test('404 project URLs are absolute and the hero has a prioritized static frame'
     const home=built.outputs['index.html']!;
     assert.match(home,/<img src="assets\/images\/site\/home\/udon.png" width="1365" height="768" fetchpriority="high" loading="eager"/);
     assert.equal((home.match(/data-slide="/g)||[]).length,3);
-    assert.match(home,/説明用の波形・実測値ではありません/);
+    // The hero shows real example screens only: no illustrative waveform panel.
+    assert.doesNotMatch(home,/signal-panel/);
   }finally{await w.happyDOM.close();}
 });
 test('every click label and page id on the site is in the site module vocabulary',()=>{

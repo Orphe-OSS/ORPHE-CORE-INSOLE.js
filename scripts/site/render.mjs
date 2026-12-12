@@ -76,13 +76,13 @@ export function figure(f, ctx, extra = '') {
     const size = imageSize(f.src);
     visual = `<img src="${escapeText(rewriteRelativeUrl(f.src, ctx.page, ctx.lang))}" alt="${escapeText(alt)}"${size ? ` width="${size[0]}" height="${size[1]}"` : ''} loading="lazy" decoding="async">`;
   }
-  return `<figure class="figure ${f.variant === 'light' ? 'light' : ''} ${extra}">${visual}${f.caption ? `<figcaption>${inline(f.caption, ctx)}</figcaption>` : ''}</figure>`;
+  return `<figure class="figure ${f.variant || ''} ${extra}">${visual}${f.caption ? `<figcaption>${inline(f.caption, ctx)}</figcaption>` : ''}</figure>`;
 }
 export function doors(ctx) {
   const entries = [
-    ['start', '01', 'GET STARTED', 'はじめる', 'Get started', '買ったばかりの方へ', 'Just got your sensor?', '準備、接続、最初の動きまで。順番に案内します。', 'Set up, connect, and see your first movement. One step at a time.', 'start/'],
-    ['play', '02', 'PLAY', 'あそぶ', 'Play', '体を動かして楽しみたい方へ', 'Ready to move and play?', 'ゲームや可視化を選びます。サンプルサイトへ移動します。', 'Find a game or visualization on the examples site.', '/ORPHE-CORE-INSOLE.js-EXAMPLE/play/'],
-    ['develop', '03', 'BUILD', 'つくる', 'Build', '開発者・学生・研究者の方へ', 'Developers, students, researchers', '動くコードから、自分のアプリや計測ツールをつくります。', 'Start with working code. Build your own app or measurement tool.', 'develop/'],
+    ['start', '01', 'GET STARTED', 'はじめる', 'Get started', 'センサーを手に入れたら', 'Just got your sensor?', '充電から接続、最初の計測まで。画面の案内に沿って進められます。', 'From charging to your first reading, with on-screen guidance at every step.', 'start/'],
+    ['play', '02', 'PLAY', 'あそぶ', 'Play', 'まずは体を動かしたい方へ', 'Want to move first?', 'ゲームや可視化のサンプルを、ブラウザですぐに試せます。', 'Games and visualizations you can try right away in your browser.', '/ORPHE-CORE-INSOLE.js-EXAMPLE/play/'],
+    ['develop', '03', 'BUILD', 'つくる', 'Build', '開発者・学生・研究者の方へ', 'Developers, students, researchers', '動くコードをもとに、自分のアプリや計測ツールをつくれます。', 'Start from working code and build your own app or measurement tool.', 'develop/'],
   ];
   return `<div class="doors">${entries.map(([id, num, eye, ja, en, whoja, whoen, bodyja, bodyen, href]) => `<article class="door"><div class="door-top"><span class="eyebrow">${eye}</span><span class="door-num">${num}</span></div><h3>${word(ctx, ja, en)}</h3><p class="door-who">${word(ctx, whoja, whoen)}</p><p>${word(ctx, bodyja, bodyen)}</p><a class="door-link" ${linkAttrs(href, ctx, 'door', id)}>${word(ctx, ja, en)}<span aria-hidden="true">↗</span></a></article>`).join('')}</div>`;
 }
@@ -104,7 +104,7 @@ export function renderBlock(b, ctx) {
     case 'prose': return `<div class="prose">${I(b.html)}</div>`;
     case 'doors': return doors(ctx);
     case 'steps': return `<ol class="steps">${b.items.map((x,i) => `<li><span class="step-num" aria-hidden="true">${String(i+1).padStart(2,'0')}</span><div><h3>${I(x.title)}</h3><p>${I(x.body)}</p>${x.note ? `<p class="note">${I(x.note)}</p>` : ''}</div>${x.figure ? figure(x.figure, ctx) : ''}</li>`).join('')}</ol>`;
-    case 'cards': return `<div class="cards columns-${b.columns}">${b.items.map(x => `<article class="card">${x.image ? figure(x.image,ctx) : ''}<div class="card-copy">${x.eyebrow ? `<p class="eyebrow">${escapeText(x.eyebrow)}</p>` : ''}${x.badge ? `<span class="badge">${I(x.badge)}</span>` : ''}<h3>${x.href ? `<a ${linkAttrs(x.href,ctx,'card')}>${I(x.title)}<span aria-hidden="true"> ↗</span></a>` : I(x.title)}</h3><p>${I(x.body)}</p></div></article>`).join('')}</div>`;
+    case 'cards': return `<div class="cards columns-${b.columns}">${b.items.map(x => `<article class="card">${x.image ? figure(x.image,ctx) : ''}<div class="card-copy">${x.eyebrow ? `<p class="eyebrow">${escapeText(x.eyebrow)}</p>` : ''}${x.badge ? `<span class="badge">${I(x.badge)}</span>` : ''}<h3>${x.href ? `<a ${linkAttrs(x.href,ctx,'card')}>${I(x.title)}<span aria-hidden="true"> ↗</span></a>` : I(x.title)}</h3><p>${I(x.body)}</p></div></article>`).join('')}</div>${b.note ? `<p class="note">${I(b.note)}</p>` : ''}`;
     case 'code': {
       const id = ctx.page.id === 'home' && ctx.section === 'quick-start' ? (++ctx.quick === 1 ? 'quick-start-code' : 'core-gait-code') : `${ctx.page.id}-code-${++ctx.code}`;
       const code = typeof b.code === 'string' ? b.code : translation(b.code,ctx.lang);
@@ -114,6 +114,7 @@ export function renderBlock(b, ctx) {
     case 'faq': return `<div class="faq">${b.items.map(x=>`<details><summary>${I(x.q)}</summary><div class="prose">${I(x.a)}</div></details>`).join('')}</div>`;
     case 'callout': return `<aside class="callout ${b.tone || 'info'}">${b.title ? `<h3>${I(b.title)}</h3>` : ''}<p>${I(b.body)}</p></aside>`;
     case 'figure': return figure(b, ctx);
+    case 'feature': return `<div class="feature${b.reverse ? ' reverse' : ''}">${figure({...b.image, variant: b.image.variant || 'photo'}, ctx, 'feature-media')}<div class="feature-copy">${b.eyebrow ? `<p class="eyebrow">${escapeText(b.eyebrow)}</p>` : ''}<h3>${I(b.title)}</h3><p>${I(b.body)}</p>${b.points ? `<ul class="spec-chips">${b.points.map(p => `<li>${I(p)}</li>`).join('')}</ul>` : ''}${b.links ? `<p class="feature-links">${b.links.map(l => `<a ${linkAttrs(l.href, ctx, l.event || 'feature')}>${I(l.label)}<span aria-hidden="true"> ↗</span></a>`).join('')}</p>` : ''}${b.note ? `<p class="note">${I(b.note)}</p>` : ''}</div></div>`;
     case 'checklist': return `<fieldset class="checklist" id="${b.id}"><legend>${word(ctx,'確認リスト','Checklist')}</legend>${b.items.map(x=>`<label for="${x.id}"><input type="checkbox" id="${x.id}" data-check="${x.id}"><span>${I(x.label)}${x.hint?`<small>${I(x.hint)}</small>`:''}</span></label>`).join('')}</fieldset>`;
     case 'tabs': return `<div class="tabs" id="${b.id}" data-tabs><div class="tab-list" role="group" aria-label="${word(ctx,'表示を切り替えます','Choose a view')}">${b.tabs.map(x=>`<a href="#${x.id}" id="${x.id}-tab" data-tab="${x.id}">${I(x.label)}</a>`).join('')}</div>${b.tabs.map(x=>`<div class="tab-panel" id="${x.id}"><h3 class="tab-fallback-heading">${I(x.label)}</h3>${blocks(x.blocks)}</div>`).join('')}</div>`;
     case 'cta': return `<div class="cta"><div><h3>${I(b.title)}</h3>${b.body?`<p>${I(b.body)}</p>`:''}</div>${actions(b.actions,ctx)}</div>`;

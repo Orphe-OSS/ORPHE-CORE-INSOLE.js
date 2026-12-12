@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { safeUrl, translation, SITE_URL } from './render.mjs';
-const types = new Set(['details','prose','steps','cards','code','table','faq','callout','figure','checklist','tabs','cta','doors','video','custom']);
+const types = new Set(['details','prose','steps','cards','code','table','faq','callout','figure','checklist','tabs','cta','doors','video','custom','feature']);
 const textKeys = new Set(['summary','title','description','lead','label','body','note','alt','caption','q','a','html','hint','badge']);
 export function validateContent(page) {
   if (!page || !page.id || typeof page.path !== 'string' || !page.hero || !Array.isArray(page.sections)) throw new Error('Invalid page shape');
@@ -17,7 +17,8 @@ export function validateContent(page) {
     if ('type' in value && !types.has(value.type)) throw new Error('Unknown block type: '+value.type);
     if (value.type==='custom' && page.id!=='home' && !(page.id==='start' && value.id==='start-sensor-check')) throw new Error('Custom blocks are home-only');
     if (value.type==='details' && (!value.summary || !Array.isArray(value.blocks))) throw new Error('Invalid details block');
-    if (value.variant && value.variant!=='light') throw new Error('Unknown figure variant');
+    if (value.variant && !['light','photo'].includes(value.variant)) throw new Error('Unknown figure variant');
+    if (value.type==='feature' && (!value.image?.src || !value.title || !value.body)) throw new Error('Invalid feature block');
     if (value.type==='cards' && ![2,3,4].includes(value.columns)) throw new Error('Invalid card columns');
     if (value.type==='code' && !['html','js','sh','json'].includes(value.lang)) throw new Error('Invalid code language');
     if (value.type==='table') {

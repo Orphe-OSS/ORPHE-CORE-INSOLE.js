@@ -82,8 +82,8 @@ test('reduced motion keeps the first screenshot static and manual choice still w
 
 test('deep links open reference details, and print expansion restores the previous state',async()=>{
   const s=setup('index.html');try{
-    s.w.location.hash='#quick-start-code';s.run();
-    assert.equal((s.w.document.getElementById('quick-start-code')!.closest('details') as any).open,true);
+    s.w.location.hash='#core-gait-code';s.run();
+    assert.equal((s.w.document.getElementById('core-gait-code')!.closest('details') as any).open,true);
     const closed=s.w.document.querySelector('details:not([open])') as any;
     s.w.dispatchEvent(new s.w.Event('beforeprint'));assert.equal(closed.open,true);
     s.w.dispatchEvent(new s.w.Event('afterprint'));assert.equal(closed.open,false);
