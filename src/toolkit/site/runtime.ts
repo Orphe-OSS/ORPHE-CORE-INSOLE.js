@@ -22,6 +22,13 @@ export function createSite(w?: SiteWindow, initial: OrpheSiteConfig = {}, queued
   const buttonVisible = () => config.enabled && !!config.feedback && config.feedback.button !== 'hidden';
   // A header button inside a container the page has hidden (display: none) is not an entry point: the floating button may take its place.
   const rendered = (button: HTMLButtonElement) => button.isConnected && (typeof button.getClientRects !== 'function' || button.getClientRects().length > 0);
+  // A page may show or hide a header button's container after load (a tab, a collapsed panel): when the button's box appears or disappears, decide again.
+  let boxes: ResizeObserver | undefined;
+  const watchBox = safe((button: HTMLButtonElement) => {
+    if (!w?.ResizeObserver) return;
+    boxes ||= new w.ResizeObserver(safe(() => { ui?.refresh(); }, undefined));
+    boxes.observe(button);
+  }, undefined);
   const syncButtons = safe(() => {
     for (const button of buttons) {
       button.hidden = !buttonVisible();
@@ -110,7 +117,7 @@ export function createSite(w?: SiteWindow, initial: OrpheSiteConfig = {}, queued
       hide: safe(() => { if (!config.enabled) return; suppressed = true; ui?.hide(); syncButtons(); }, undefined),
       isVisible: safe(() => config.enabled && !!ui?.isVisible(), false),
       get buttonVisible() { return buttonVisible(); },
-      registerButton: safe((button: HTMLButtonElement) => { if (!config.enabled || !config.feedback || buttons.includes(button)) return; buttons.push(button); syncButtons(); }, undefined),
+      registerButton: safe((button: HTMLButtonElement) => { if (!config.enabled || !config.feedback || buttons.includes(button)) return; buttons.push(button); watchBox(button); syncButtons(); }, undefined),
     },
     ble: safe((status: BleStatus, detail?: { error?: string }) => {
       if (!config.enabled) return;

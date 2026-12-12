@@ -105,3 +105,14 @@ test('a toolkit header button the page has hidden does not suppress the floating
   (header as unknown as { getClientRects: () => unknown[] }).getClientRects = () => [{}];
   b.w.dispatchEvent(new b.w.Event('resize')); assert.equal(scope(b).querySelector('.orphe-sk-float'), null);
 });
+test('the floating button follows a header button whose container is shown or hidden after load', () => {
+  const b = browser(); b.ready(); b.api.feedback.show();
+  const observed: Element[] = []; let changed = () => {};
+  (b.w as unknown as { ResizeObserver: unknown }).ResizeObserver = class { constructor(fn: () => void) { changed = fn; } observe(el: Element) { observed.push(el); } disconnect() {} };
+  const header = b.w.document.createElement('button'); b.w.document.body.appendChild(header);
+  const box = header as unknown as { getClientRects: () => unknown[] };
+  box.getClientRects = () => []; b.api.feedback.registerButton?.(header);
+  assert.deepEqual(observed, [header]); assert.equal(scope(b).querySelector<HTMLButtonElement>('.orphe-sk-float')!.hidden, false);
+  box.getClientRects = () => [{}]; changed(); assert.equal(scope(b).querySelector('.orphe-sk-float'), null);
+  box.getClientRects = () => []; changed(); assert.equal(scope(b).querySelector<HTMLButtonElement>('.orphe-sk-float')!.hidden, false);
+});
