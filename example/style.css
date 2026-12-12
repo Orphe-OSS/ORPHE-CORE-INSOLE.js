@@ -234,3 +234,31 @@ table.values td { min-width: 56px; }
 .log .warn { color: var(--err); }
 
 footer { margin-top: 20px; color: var(--muted); font-size: 11px; text-align: center; }
+
+/* Keep documentation additions readable without changing the sensor UI's theme. */
+.site-features {
+  --bg: #04060f; --bg-2: #0a0f1f; --ink: #f4f7ff; --soft: #c9d4ea; --mute: #9fb0d0;
+  --line: rgba(255,255,255,.14); --line-2: rgba(255,255,255,.3); --panel: rgba(255,255,255,.04);
+  --cyan: #22e3ff; --lime: #b6ff3c; --pink: #ff6b8f; --grad: linear-gradient(90deg, var(--cyan), var(--lime));
+  --display: "Bebas Neue", "Arial Narrow", Impact, sans-serif;
+  --body: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  margin: 32px 0 0; padding: clamp(18px, 4vw, 32px); max-width: 760px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  font: 400 15px/1.8 var(--body);
+}
+.site-features h2 { font-size: clamp(22px, 5vw, 30px); line-height: 1.5; margin: 0 0 16px; }
+.site-features p { color: var(--soft); }
+.site-features .site-features-eyebrow { color: var(--cyan); font: 18px/1.4 var(--display); letter-spacing: .16em; }
+.site-features a { color: var(--cyan); display: inline-flex; align-items: center; min-height: 44px; }
+.site-features pre { background: var(--bg-2); border: 1px solid var(--line); padding: 16px; overflow: auto; font: 12px/1.8 var(--mono); }
+.site-features :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .site-features * { scroll-behavior: auto; } }
+
+.browser-guide { max-width: 760px; color: var(--muted); font-size: 12px; line-height: 1.7; margin: 0 0 16px; }
+.values-scroll { max-width: 100%; overflow: auto; }
+.controls button, .controls select, .module-head button { min-height: 44px; min-width: 44px; }
+header.page a, details.debug summary { display: inline-flex; align-items: center; min-height: 44px; }
+a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible, .values-scroll:focus-visible { outline: 3px solid #22e3ff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .cube { transition: none; } }
+.values-scroll th, .values-scroll td { white-space: nowrap; }

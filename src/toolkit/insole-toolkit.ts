@@ -28,8 +28,9 @@ import type {
   InsoleSessionGait,
   InsoleToolkitSessionOptions,
 } from '../index.ts';
-import { buildElement, byId } from './dom.ts';
-import { duplicateDeviceGuard } from './device-guard.ts';
+import { appendToolkitFeedback, buildElement, byId } from './dom.ts';
+import { duplicateDeviceGuard, toolkitSiteCall, toolkitSiteConnection, toolkitSiteWatchDisconnect } from './device-guard.ts';
+import { site } from './site/index.ts';
 
 /** buildInsoleToolkit() のオプション */
 export interface InsoleToolkitOptions extends InsoleToolkitSessionOptions {
@@ -59,6 +60,9 @@ export const insoles: ToolkitInsole[] = [createToolkitInsole(0), createToolkitIn
 export const insoleToolkitSessions: Array<InsoleToolkitSession | null> = [null, null];
 
 const MODE_NOTE = 'Realtime Raw and Step Analysis can run together. FIFO is lossless Raw recording and runs alone.';
+
+// Rebuilding a header must not retain stale providers or consume the site's provider cap.
+const siteProviders = new Map<number, () => Record<string, string | number | boolean>>();
 
 const sessionsByInsole = new WeakMap<object, InsoleToolkitSession>();
 const callbacksInstalled = new WeakSet<object>();
@@ -120,6 +124,14 @@ export function buildInsoleToolkit(
   session.addStateListener(() => syncInsoleToolkitControls(insole_id));
   insoleToolkitSessions[insole_id] = session;
   sessionsByInsole.set(insole(insole_id), session);
+
+  if (!siteProviders.has(insole_id)) siteProviders.set(insole_id, () => ({
+    toolkit: 'insole', slot: insole_id, profile: getInsoleToolkitSession(insole_id)?.profileId || 'custom',
+    connected: insole(insole_id).isConnected(),
+    mode: `${getInsoleToolkitSession(insole_id)?.sensorDataMode || 'realtime'}-${getInsoleToolkitSession(insole_id)?.streamingMode || 4}`,
+    firmware: insole(insole_id).isConnected() ? insoleFirmwareVersion(insole(insole_id)) || '' : '',
+  }));
+  toolkitSiteCall(() => site.diagnostics(siteProviders.get(insole_id)!));
 
   const div_form_check = buildElement('div', '', 'form-check form-switch d-flex', '', parent_element);
   div_form_check.id = `insole_toolkit${insole_id}`;
@@ -258,6 +270,7 @@ export function buildInsoleToolkit(
     void changeInsoleSensorDataMode(insole_id, this);
   });
   syncInsoleToolkitControls(insole_id);
+  appendToolkitFeedback(div_form_check);
 }
 
 /** 接続トグルが切り替わったときの処理 */
@@ -269,14 +282,19 @@ export async function toggleInsoleModule(dom: HTMLInputElement, options: InsoleT
   if (!session) return;
   dom.disabled = true;
   if (checked) {
+    toolkitSiteWatchDisconnect(target);
+    const finishSiteConnection = toolkitSiteConnection(target);
     let ret: unknown;
     try {
       ret = await session.connect({ ...options, forceDeviceSelection: true });
     } catch (error) {
+      finishSiteConnection(error);
       if (!isInsoleToolkitUserCancel(error)) {
         console.error('toggleInsoleModule connect failed:', error);
       }
       ret = null;
+    } finally {
+      finishSiteConnection(undefined, target.isConnected());
     }
     if (!ret) {
       const sw = byId<HTMLInputElement>(`switch_ble${number}`);

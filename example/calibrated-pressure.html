@@ -15,6 +15,7 @@
     <span class="sub">converted_press（荷重 [N]）と個体別圧力校正係数</span>
     <a href="./index.html">← examples</a>
   </header>
+  <p class="browser-guide">センサーに接続するには、パソコン・Androidでは Chrome / Edge、iOSでは Bluefyを使います。HTTPS または localhost で開いてください。<br><span lang="en">To connect a sensor, use Chrome / Edge on desktop or Android, or Bluefy on iOS. Open via HTTPS or localhost.</span></p>
 
   <section class="card">
     <h2>ORPHE INSOLE
@@ -38,12 +39,14 @@
       <div class="ch"><div class="bar-track"><div class="bar" data-bar="5"></div></div><div class="val" data-val="5">-</div><div class="name">⑥踵</div></div>
     </div>
 
+    <div class="values-scroll" role="region" aria-label="圧力校正係数 / Pressure calibration" tabindex="0">
     <table class="values">
       <thead>
         <tr><th class="row">センサー</th><th>換算</th><th>func</th><th>c1</th><th>c2</th><th>c3</th><th>c4</th><th>c5</th></tr>
       </thead>
       <tbody data-calibration></tbody>
     </table>
+    </div>
     <div class="hint">
       func 0: <code>c1·exp(c2·x) + c3</code>（c4・c5 は未使用） ／ func 1: <code>c1·x⁴ + c2·x³ + c3·x² + c4·x + c5</code>。
       x は ADC 生値、負の結果は 0 N。個体別係数が無い ch は既定式（全 ch 共通の y = 2.77942·exp(0.00235·x) + 4.14411。x ≤ 240 は 0）で換算する。
@@ -60,6 +63,25 @@
   </section>
 
   <script type="module" src="./calibrated-pressure.ts"></script>
+
+  <section class="site-features" aria-labelledby="site-features-title">
+    <p class="site-features-eyebrow">TOOLKIT / v0.6.0</p>
+    <h2 id="site-features-title">結果を残す・不具合を報告する</h2>
+    <p>Toolkitには、アクセス計測・このブラウザ内のゲーム結果・報告画面が含まれます。公式サイト以外では初期状態で無効です。自分のサイトで使う場合は、接続UIを作る前に有効にし、自分の送信先を設定します。<a href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/blob/main/docs/site-features.md">使い方を読む</a></p>
+    <p lang="en">Since v0.6.0, the toolkit includes analytics, browser-local results and feedback. These are off by default outside the official sites. To enable them on your site, configure your own destinations before building the UI. <a href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/blob/main/docs/site-features.md" lang="en">Read the guide</a>.</p>
+    <pre tabindex="0" aria-label="設定とゲーム結果のコード例 / Configuration and result example"><code>// 自分の送信先に置き換えます。Use your own destinations.
+configureOrpheSite({
+  enabled: true,
+  analytics: { endpoint: 'https://YOUR-SITE.goatcounter.com/count' },
+  feedback: { repo: 'YOUR-ACCOUNT/YOUR-REPO' }
+});
+// ゲーム終了時に1回。Once at the end of a play.
+OrpheSite.result({
+  game: 'MY-GAME', outcome: 'finish',
+  metrics: { score: 12, durationS: 63.2 }
+});</code></pre>
+  </section>
+
 </body>
 
 </html>

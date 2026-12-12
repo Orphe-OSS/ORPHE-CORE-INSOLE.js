@@ -8,7 +8,9 @@
  */
 import { OrpheCoreInsole, coreProfile } from '../index.ts';
 import type { CoreCommands, CoreProfile, CoreSensorFields } from '../index.ts';
-import { buildElement, byId } from './dom.ts';
+import { appendToolkitFeedback, buildElement, byId } from './dom.ts';
+import { toolkitSiteCall, toolkitSiteConnection, toolkitSiteWatchDisconnect } from './device-guard.ts';
+import { site } from './site/index.ts';
 
 /** CoreCompanionToolkit が操作する ORPHE CORE */
 export type CompanionCore = OrpheCoreInsole<CoreSensorFields, CoreCommands, CoreProfile>;
@@ -32,6 +34,13 @@ export let orpheCore: CompanionCore | null = null;
 
 let companionOptions: CoreCompanionToolkitOptions = {};
 let ledOn = false;
+
+const companionDiagnostics = () => ({
+  toolkit: 'companion', slot: 0, profile: 'core',
+  connected: !!orpheCore?.isConnected(),
+  mode: companionOptions.notification || 'STEP_ANALYSIS_AND_SENSOR_VALUES',
+  firmware: orpheCore?.isConnected() ? orpheCore.firmware?.name || '' : '',
+});
 
 /** CORE の SDK が使える状態か */
 export function isOrpheCoreSdkLoaded(): boolean {
@@ -64,6 +73,8 @@ export function buildCoreCompanionToolkit(
     orpheCore.profile.setNamePrefix(options.chooserNamePrefix);
   }
   companionOptions = options;
+
+  toolkitSiteCall(() => site.diagnostics(companionDiagnostics));
 
   const div_form_check = buildElement('div', '', 'form-check form-switch d-flex', '', parent_element);
   div_form_check.id = 'core_toolkit0';
@@ -147,6 +158,7 @@ export function buildCoreCompanionToolkit(
     }
   }
 
+  appendToolkitFeedback(div_form_check);
   return orpheCore;
 }
 
@@ -156,6 +168,8 @@ export async function toggleCoreCompanion(dom: HTMLInputElement): Promise<void> 
   if (!core) return;
   const options = companionOptions;
   if (dom.checked) {
+    toolkitSiteWatchDisconnect(core);
+    const finishSiteConnection = toolkitSiteConnection(core);
     let ret: unknown = null;
     try {
       const beginPromise = core.begin(options.notification, {
@@ -165,10 +179,13 @@ export async function toggleCoreCompanion(dom: HTMLInputElement): Promise<void> 
       });
       ret = await coreCompanionPromiseWithTimeout(beginPromise, options.connectTimeoutMs);
     } catch (error) {
+      finishSiteConnection(error);
       if (!isCoreCompanionUserCancel(error)) {
         console.error('toggleCoreCompanion connect failed:', error);
       }
       ret = null;
+    } finally {
+      finishSiteConnection(ret ? undefined : { name: 'TimeoutError' }, !!ret && core.isConnected());
     }
     if (!ret) {
       const sw = byId<HTMLInputElement>('switch_core0');
