@@ -82,7 +82,7 @@ export function qfromTo(a, b) {
 //
 // ORPHE CORE 3.0: sensor Y runs along the long edge, positive the way the ▽ mark points; sensor X runs
 // along the short edge; sensor Z comes out of the logo face (right-handed, Z up when the logo is up).
-// Seen with the logo up and the ▽ towards you, that makes +Y towards you and +X to the left.
+// Seen with the logo up and the ▽ pointing away from you, that makes +Y away from you and +X to the right.
 
 export const DEFAULT_AXES = '-x,-y,z';
 

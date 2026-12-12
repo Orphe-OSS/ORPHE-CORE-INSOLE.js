@@ -15,6 +15,12 @@ export const AXIS_NAMES = Object.freeze(['X', 'Y', 'Z']);
 
 const HALF = CORE_HALF; // half size of the case [mm]: width, length, thickness
 const CAM_AZ = -24 * DEG;
+// "Reset heading" shows the case the way it lies in front of the person: the ▽ pointing away from them, which is
+// up the screen. Exactly straight away would hide the Y arrow behind the Z arrow (a flat arrow pointing away and
+// an arrow pointing up are the same line on screen), so the ▽ keeps a small turn to the left.
+const RESET_TURN = 10 * DEG;
+const AWAY = Math.PI / 2 - CAM_AZ + RESET_TURN;
+const REST_HEADING = AWAY + Math.PI / 2; // the same pose for the drawing shown before any data arrives
 const CAM_EL = 32 * DEG;
 const GROUND_Z = -26; // desk surface, relative to the middle of the view [mm]
 const VIEW_RADIUS = 76; // world radius that must fit in the canvas [mm]
@@ -377,16 +383,18 @@ export function createScene(canvas) {
     cx = width / 2;
     cy = height / 2 + 4 * px;
 
-    const cosH = Math.cos(s.heading), sinH = Math.sin(s.heading);
+    // before any data arrives the case lies flat, logo up, ▽ pointing away from the viewer
+    const heading = s.q ? s.heading : REST_HEADING;
+    const cosH = Math.cos(heading), sinH = Math.sin(heading);
     const turn = (v) => [v[0] * cosH - v[1] * sinH, v[0] * sinH + v[1] * cosH, v[2]];
-    // before any data arrives the case lies flat, logo up, logo end away from the viewer
-    const toView = s.q ? (sensorVec) => turn(qrot(s.q, sensorVec)) : (sensorVec) => toBody(s.axes, sensorVec);
+    const toView = s.q ? (sensorVec) => turn(qrot(s.q, sensorVec)) : (sensorVec) => turn(toBody(s.axes, sensorVec));
     const basis = [0, 1, 2].map((k) => toView(toSensor(s.axes, [k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0])));
     const sensor = [0, 1, 2].map((i) => toView([i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0]));
     // the lowest point of the case rests on the desk; `hover` lifts it while it is being handled
     const turned = MESH.points.map((p) => along(basis, p));
     const reach = -turned.reduce((lowest, p) => Math.min(lowest, p[2]), 0);
-    const centre = s.offset ? scale(s.offset, OFFSET_SCALE) : [0, 0, 0];
+    // the virtual device moves in the same turned frame as its drawing, so a slide runs along the axis that reads it
+    const centre = s.offset ? turn(scale(s.offset, OFFSET_SCALE)) : [0, 0, 0];
     centre[2] += GROUND_Z + reach + (s.hover ?? 0);
     const world = turned.map((p) => [p[0] + centre[0], p[1] + centre[1], p[2] + centre[2]]);
     drawGround(world, centre[2] - reach - GROUND_Z);
@@ -537,11 +545,11 @@ export function createScene(canvas) {
     ctx.globalAlpha = 1;
   }
 
-  /** Heading that makes the logo end of the case point away from the viewer, for the attitude q. */
+  /** Heading that makes the ▽ end of the case point away from the viewer (see AWAY), for the attitude q. */
   function headingFor(q, axes) {
-    const top = qrot(q, toSensor(axes, [0, 1, 0]));
-    if (Math.hypot(top[0], top[1]) < 0.35) return null; // standing on end: the heading is not defined
-    return Math.PI / 2 - Math.atan2(top[1], top[0]);
+    const mark = qrot(q, toSensor(axes, [0, -1, 0])); // the ▽ is printed at the case's −y end
+    if (Math.hypot(mark[0], mark[1]) < 0.35) return null; // standing on end: the heading is not defined
+    return AWAY - Math.atan2(mark[1], mark[0]);
   }
 
   return { render, headingFor };

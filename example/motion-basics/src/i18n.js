@@ -129,7 +129,7 @@ export const STRINGS = {
 
     'a1.title': '置いてあるだけなのに、1 G',
     'a1.body': [
-      'CORE を、ロゴを上に、▽ マークを手前にして机に置いてください。',
+      'CORE を、ロゴを上に、▽ マークを奥（画面のほう）に向けて机に置いてください。',
       '動いていないのに、加速度は 0 ではありません。大きさはほぼ <b>1 G</b> を示します。',
     ],
     'a1.mission': 'ロゴを上にして机に置き、手をはなして 1.5 秒待つ',
@@ -360,7 +360,7 @@ export const STRINGS = {
 
     'a1.title': 'Lying still, and yet 1 G',
     'a1.body': [
-      'Put the CORE on the desk, logo facing up, with the ▽ mark towards you.',
+      'Put the CORE on the desk, logo facing up, with the ▽ mark pointing away from you, towards the screen.',
       'It is not moving, but the acceleration is not 0. Its magnitude reads about <b>1 G</b>.',
     ],
     'a1.mission': 'Lay it logo-up on the desk, let go and wait 1.5 seconds',

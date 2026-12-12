@@ -63,8 +63,11 @@ const wobble = (t, amount = 1) =>
 export const SCRIPTS = Object.freeze({
   rest: { period: 4, pose: () => ({ q: QID, p: [0, 0, 0] }) },
   idle: { period: 16, pose: (t) => ({ q: wobble(t, 0.5), p: [0, 0, 0] }) },
-  // lie flat, then stand on the ▽ end with the logo facing the viewer
-  stand: { period: 7, pose: (t) => ({ q: rot(X, 90 * outAndBack(t, 1, 5, 1)), p: [0, 0, 0] }) },
+  // lie flat with the ▽ pointing away, then stand on the ▽ end; the slower half turn brings the logo round to the viewer
+  stand: {
+    period: 7,
+    pose: (t) => ({ q: qmul(rot(Z, 180 * outAndBack(t, 0.6, 4.6, 2)), rot(X, 90 * outAndBack(t, 1, 5, 1))), p: [0, 0, 0] }),
+  },
   shake: {
     period: 4.2,
     pose: (t) => {
