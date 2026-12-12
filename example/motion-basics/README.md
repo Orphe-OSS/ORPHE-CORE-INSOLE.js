@@ -109,6 +109,17 @@ ORPHE CORE 3.0 のセンサ軸は、長辺が Y（▽ マークの指す向き�
 node example/motion-basics/tools/build-core-shape.mjs <筐体の OBJ> [格子の大きさ mm]
 ```
 
+## 公開サンプル集に載せる
+
+公開サンプル集（[ORPHE-CORE-INSOLE.js-EXAMPLE](https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js-EXAMPLE) の `motion-basics/`）には、ビルドしたものを置いている。
+ページを直したら、次でそのフォルダの `index.html` と `assets/` を作り直す（README など他のファイルには触れない）。
+
+```sh
+node example/motion-basics/tools/build-public.mjs <ORPHE-CORE-INSOLE.js-EXAMPLE のパス>/motion-basics
+```
+
+公開版は SDK をビルドに同梱し（サンプル集が CDN から読み込む SDK の版に左右されない）、「← examples」の代わりにサンプル集の「一覧へ戻る」ボタンを使う。
+
 ## 注意
 
 - CORE 2.0 でも動くが、50 Hz・8 bit のため波形は粗く、レンジも狭い。
