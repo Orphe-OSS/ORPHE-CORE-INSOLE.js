@@ -174,7 +174,7 @@ export const hardware = {
 
 export const how = {
   eyebrow: 'HOW IT WORKS',
-  title: t('関数をひとつで、<br>足の動きのデータを取得。', 'Write one function.<br>Get foot motion data.'),
+  title: t('関数ひとつで、<br>様々な足のジェスチャを取得。', 'Write one function.<br>Get all kinds of foot gestures.'),
   lead: t(
     'ORPHE-CORE-INSOLE.js は Web Bluetooth で ORPHE CORE や ORPHE INSOLE に接続し、センサーが測った値をコールバック関数に渡します。受け取った値をどう使うかは自由。グラフにする、音を鳴らす、キャラクターを走らせる、CSV に記録する。',
     'ORPHE-CORE-INSOLE.js connects to ORPHE CORE or ORPHE INSOLE over Web Bluetooth and hands the measured values to your callback functions. What you do with them is up to you: draw a chart, play a sound, make a character run, or log a CSV.'
