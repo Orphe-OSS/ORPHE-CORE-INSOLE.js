@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bucket, path, limiter, language, safeProps, validateResult, capHistory, issueURL, countURL, aggregate } from '../../../src/toolkit/site/logic.ts';
+import { bucket, path, limiter, language, safeProps, validateResult, capHistory, issueURL, countURL, aggregate, publicPage } from '../../../src/toolkit/site/logic.ts';
 test('buckets have stable half-open edges including fractional/negative/large values', () => {
   assert.equal(bucket(12), '10-lt-20'); assert.equal(bucket(19.999), '10-lt-20'); assert.equal(bucket(20), '20-lt-50');
   assert.equal(bucket(-1), 'lt-0'); assert.equal(bucket(.5), '0-lt-1'); assert.equal(bucket(1e9), '1000000-plus');
@@ -79,4 +79,8 @@ import { readFileSync } from 'node:fs';
 import { VERSION } from '../../../src/toolkit/site/constants.ts';
 test('diagnostic SDK version matches the release manifest', () => {
   assert.equal(VERSION, JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')).version);
+});
+test('sub-pages of an example are counted under their own id, unknown ids under other', () => {
+  for (const id of ['asset-kit', 'asset-kit-lineup', 'asset-kit-starters-sprint', 'asset-kit-starters-gym-jump', 'asset-kit-starters-future-step', 'music-shoe', 'music-shoe-lab']) assert.equal(publicPage(id), id);
+  assert.equal(publicPage('lineup-html'), 'other'); assert.equal(publicPage('sdk-unlisted'), 'sdk-other');
 });
