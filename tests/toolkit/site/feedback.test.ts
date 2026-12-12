@@ -95,3 +95,13 @@ test('diagnostics keep one line per provider so two sensor slots stay distinguis
     'toolkit: insole · connected: true',
   ]);
 });
+test('a toolkit header button the page has hidden does not suppress the floating button', () => {
+  const b = browser(); b.ready(); b.api.feedback.show();
+  const header = b.w.document.createElement('button'); b.w.document.body.appendChild(header);
+  // display: none on an ancestor: connected, but no box.
+  (header as unknown as { getClientRects: () => unknown[] }).getClientRects = () => [];
+  b.api.feedback.registerButton?.(header);
+  assert.equal(scope(b).querySelector<HTMLButtonElement>('.orphe-sk-float')!.hidden, false);
+  (header as unknown as { getClientRects: () => unknown[] }).getClientRects = () => [{}];
+  b.w.dispatchEvent(new b.w.Event('resize')); assert.equal(scope(b).querySelector('.orphe-sk-float'), null);
+});
