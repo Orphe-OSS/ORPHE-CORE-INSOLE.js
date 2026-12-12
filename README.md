@@ -92,13 +92,15 @@ npm run check        # 型チェック + テスト
 npm run build        # dist/ に出力
 npm run example      # サンプル（example/）を起動
 npm run docs         # api_doc/ に TypeDoc を出力
-npm run build:site   # 紹介ページ index.html を正規化し en/index.html を生成
+npm run build:site   # site-content/ から日本語・英語の各ページを生成
+npm run check:site   # 生成HTMLの同期とリンクを検証
 ```
 
 ### 紹介ページ（GitHub Pages）
 
-`index.html` が紹介ページの正本で、文言はページ内の `translations` 辞書（ja / en）にあります。
-`en/index.html` は `npm run build:site` の生成物なので直接編集せず、編集後に再生成してコミットします。
+`site-content/*.mjs` がホーム・はじめる・つくる・授業・研究ページの原稿です。各ファイルの `t(日本語, English)` を編集し、`npm run build:site` で両言語のHTMLを生成します。
+`index.html`、`start/`、`develop/`、`workshop/`、`research/` と `en/` 内の生成HTMLは直接編集しません。共通レイアウトは `scripts/site/`、見た目は `assets/site.css`、操作は `assets/js/site.js` にあります。
+サンプルデータの原稿と表示ロジックは `sample-data/index.html` に残しています。生成後に `npm run check:site` を実行してください。詳しい契約と確認手順は [scripts/site/README.md](scripts/site/README.md) にあります。
 `main` に push すると `.github/workflows/pages.yml` が TypeDoc を生成し、ページと一緒に GitHub Pages へ公開します。
 
 ## 使い方

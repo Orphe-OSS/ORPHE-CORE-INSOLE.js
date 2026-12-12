@@ -1,7 +1,7 @@
 # GitHub Pages（https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js/）を組み立てて公開する
 #
 # 公開するもの:
-#   index.html / en/index.html   ランディングページ（index.html が正本。en/ は scripts/build-landing.mjs の生成物）
+#   index.html / en/index.html   ランディングページ（site-content/ が正本。HTML は scripts/build-landing.mjs の生成物）
 #   sample-data/ / en/sample-data/  サンプルデータのページ（同上）。動画・ポスター・波形 JSON（sample-data/files/）は
 #                                git に入れず、ここで GitHub Releases の ZIP から生成する（scripts/sample-data.mjs fetch）
 #   assets/                      画像・動画・フォント
@@ -18,6 +18,14 @@ on:
     paths:
       - index.html
       - en/**
+      - start/**
+      - develop/**
+      - workshop/**
+      - research/**
+      - 404.html
+      - site-content/**
+      - scripts/site/**
+      - llms.txt
       - assets/**
       - sample-data/**
       - README.md
@@ -56,7 +64,7 @@ jobs:
       # install script は fsevents（macOS のみ）だけなので ubuntu では無効化して困らない
       - run: npm ci --ignore-scripts
 
-      # en/index.html が index.html から生成した結果と一致することを確認する
+      # 各ページが site-content/ とサンプルデータ原稿からの生成結果と一致することを確認する
       - run: npm run check:site
 
       # サンプルデータの ZIP を Release から取得し、trials.json の SHA-256 と照合してから sample-data/files/ を生成する
@@ -64,6 +72,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/sample-data.mjs fetch
+
+      # 公開用HTMLでは取得済みメディアを有効にする（ソースだけのプレビューは空の状態を案内）
+      - run: npm run build:site
 
       # TypeDoc で api_doc/ を生成し、全 HTML に noindex を付与する
       - run: npm run docs
@@ -87,14 +98,35 @@ jobs:
             walk("api_doc");
           '
 
+      # Resolve the declared deep links against the freshly generated API pages too.
+      - run: npm run check:site
+
+      - name: サイトが読むバンドルを作る（dist/browser はコミットしない）
+        run: npm run build:browser
+
       - name: _site を組み立てる
         run: |
           rm -rf _site
           mkdir -p _site/en/sample-data
-          cp index.html README.md LICENSE.md robots.txt _site/
+          cp index.html 404.html README.md LICENSE.md robots.txt llms.txt _site/
+          # Match automatic content discovery, including future guide pages.
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import { PAGES } from "./scripts/site/render.mjs";
+            for (const page of PAGES.filter(p => p.content && p.path)) {
+              for (const prefix of ["", "en/"]) {
+                fs.cpSync(prefix + page.path, "_site/" + prefix + page.path, {recursive: true});
+              }
+            }
+          '
+
           cp en/index.html _site/en/
           cp en/sample-data/index.html _site/en/sample-data/
           cp -R assets _site/assets
+          # サイトが自分で読むバンドル: 解析・フィードバック（toolkit と同じ内蔵モジュールの単体版）と、「はじめる」の接続確認が使う SDK 本体。
+          # CDN のタグではなく同じコミットから作ったものを置くので、リリースのタグ作成と公開の順序に左右されない
+          mkdir -p _site/dist/browser
+          cp dist/browser/orphe-core-insole-site.min.js dist/browser/orphe-core-insole.js _site/dist/browser/
           cp -R sample-data _site/sample-data
           cp -R api_doc _site/api_doc
           # Jekyll を通さない（_ で始まるパスや api_doc/assets をそのまま配信する）

@@ -1,0 +1,22 @@
+{
+  "source": "TypeDoc generated from src/index.ts; verified in .preview/develop-api",
+  "targets": [
+    "classes/OrpheCoreInsole.html#constructor",
+    "classes/OrpheCoreInsole.html#on",
+    "interfaces/CoreSensorFields.html#lost_data",
+    "classes/OrpheCoreInsole.html#onraw",
+    "classes/OrpheCoreInsole.html#onevent",
+    "interfaces/CoreCommands.html#setled",
+    "interfaces/CoreCommands.html#resetattitude",
+    "interfaces/CoreCommands.html#readdeviceinformation",
+    "interfaces/InsoleCommands.html#setdatastreamingmode",
+    "classes/InsoleProfile.html#device_information",
+    "classes/InsoleProfile.html#pressure_calibrations",
+    "classes/OrpheCoreInsole.html#lastbegintype",
+    "classes/OrpheBleTransport.html#read",
+    "classes/OrpheBleTransport.html#forgetremembereddevice",
+    "classes/OrpheCoreInsole.html#synctime",
+    "functions/createInsoleSimulator.html",
+    "classes/OrpheCoreInsole.html#sharedbridgerole"
+  ]
+}

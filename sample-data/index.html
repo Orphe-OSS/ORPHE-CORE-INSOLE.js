@@ -83,8 +83,8 @@
       padding: 22px 24px 22px 44px;
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: white;
-      color: #33404b;
+      background: var(--bg-2);
+      color: var(--soft);
     }
 
     .terms-list li+li {
@@ -188,7 +188,7 @@
       border: 1px solid var(--line);
       border-top: 3px solid var(--group-color, var(--line));
       border-radius: 8px;
-      background: white;
+      background: var(--bg-2);
       transition: transform 160ms ease, box-shadow 160ms ease;
     }
 
@@ -260,7 +260,7 @@
     }
 
     .button.small {
-      min-height: 36px;
+      min-height: 44px;
       padding: 8px 14px;
       font-size: 13px;
     }
@@ -268,7 +268,7 @@
     .viewer {
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: white;
+      background: var(--bg-2);
     }
 
     .viewer-toolbar {
@@ -293,7 +293,7 @@
       padding: 6px 12px;
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: white;
+      background: var(--bg-2);
       color: var(--ink);
       font: inherit;
       font-size: 15px;
@@ -307,7 +307,7 @@
       height: 38px;
       border: 1px solid var(--line);
       border-radius: 50%;
-      background: white;
+      background: var(--bg-2);
       color: var(--ink);
       font: inherit;
       font-size: 18px;
@@ -362,7 +362,7 @@
       border: 0;
       border-radius: 50%;
       background: var(--ink);
-      color: white;
+      color: var(--bg);
       font-size: 15px;
       cursor: pointer;
     }
@@ -380,17 +380,17 @@
       padding: 3px;
       border: 1px solid var(--line);
       border-radius: 999px;
-      background: #f7fafb;
+      background: var(--panel);
     }
 
     .speed button,
     .tabs button {
-      min-height: 30px;
+      min-height: 44px;
       padding: 4px 10px;
       border: 0;
       border-radius: 999px;
       background: transparent;
-      color: #4d5964;
+      color: var(--soft);
       font: inherit;
       font-size: 12px;
       font-weight: 700;
@@ -424,7 +424,7 @@
       padding: 3px;
       border: 1px solid var(--line);
       border-radius: 999px;
-      background: #f7fafb;
+      background: var(--panel);
     }
 
     .viewer-bottom {
@@ -466,7 +466,7 @@
       flex-wrap: wrap;
       gap: 6px 16px;
       margin-top: 10px;
-      color: #43505b;
+      color: var(--soft);
       font-size: 12px;
     }
 
@@ -505,7 +505,7 @@
       padding: 22px 24px;
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: white;
+      background: var(--bg-2);
     }
 
     .trial-notes.is-hidden {
@@ -527,7 +527,7 @@
     .guide ul {
       margin: 0;
       padding-left: 20px;
-      color: #33404b;
+      color: var(--soft);
     }
 
     .trial-notes li+li,
@@ -540,7 +540,7 @@
       padding: 22px 24px;
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: white;
+      background: var(--bg-2);
     }
 
     .metrics-card h3 {
@@ -566,7 +566,7 @@
     .metrics-card td:first-child {
       text-align: left;
       font-weight: 400;
-      color: #33404b;
+      color: var(--soft);
     }
 
     .metrics-card tbody th[colspan] {
@@ -613,11 +613,11 @@
       border: 1px solid var(--line);
       text-align: left;
       vertical-align: top;
-      background: white;
+      background: var(--bg-2);
     }
 
     .data-table th {
-      background: var(--soft);
+      background: var(--panel);
       font-weight: 700;
     }
 
@@ -656,7 +656,7 @@
       overflow-x: auto;
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: white;
+      background: var(--bg-2);
     }
 
     .compare-table {
@@ -680,17 +680,17 @@
       position: sticky;
       left: 0;
       text-align: left;
-      background: white;
+      background: var(--bg-2);
     }
 
     .compare-table thead th {
-      background: var(--soft);
+      background: var(--panel);
       font-weight: 700;
       white-space: normal;
     }
 
     .compare-table thead th:first-child {
-      background: var(--soft);
+      background: var(--panel);
     }
 
     .compare-table tbody tr {
@@ -698,11 +698,11 @@
     }
 
     .compare-table tbody tr:hover td {
-      background: #f7fafb;
+      background: var(--panel);
     }
 
     .compare-table tr.is-selected td {
-      background: #e9fbfb;
+      background: var(--panel);
     }
 
     .guide-grid {
@@ -853,33 +853,10 @@
   </style>
 </head>
 
-<body>
-  <header class="site-header">
-    <nav class="nav" aria-label="メインナビゲーション" data-i18n-aria-label="navLabel">
-      <a class="brand" href="../">
-        <img src="../assets/images/orphe_black.svg" alt="ORPHE">
-        <span>ORPHE-CORE-INSOLE.js</span>
-      </a>
-      <div class="nav-links">
-        <a href="../#about" data-i18n="navAbout">概要</a>
-        <a href="../#product" data-i18n="navProduct">製品</a>
-        <a href="../#data" data-i18n="navData">取得データ</a>
-        <a href="./" aria-current="page" data-i18n="navSampleData">サンプルデータ</a>
-        <a href="../#quick-start" data-i18n="navQuickStart">クイックスタート</a>
-        <a href="../#examples" data-i18n="navExamples">サンプル</a>
-        <a href="../#migration" data-i18n="navMigration">移行</a>
-        <a href="../#terms" data-i18n="navTerms">利用規約</a>
-        <a href="../api_doc/">API</a>
-        <a href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js">GitHub</a>
-        <div class="language-switch" aria-label="言語" data-i18n-aria-label="languageLabel">
-          <button type="button" data-lang-button="en" data-lang-href="../en/sample-data/" aria-pressed="false">EN</button>
-          <button type="button" data-lang-button="ja" data-lang-href="./" aria-pressed="true" class="active">日本語</button>
-        </div>
-      </div>
-    </nav>
-  </header>
+<body data-page="sample-data" data-sample-assets="pending">
+  <a data-event="sample-link" class="skip-link" href="#main">本文へ</a><header class="site-header"><nav class="nav" aria-label="メインナビゲーション"><a class="brand" href="../" data-event="home"><img src="../assets/images/orphe.svg" width="111" height="26" alt="ORPHE"><span>CORE + INSOLE<span class="brand-sub">WEB BLUETOOTH SDK</span></span></a><div class="nav-doors"><a href="../start/" data-event="door" data-door="start">はじめる</a><a href="/ORPHE-CORE-INSOLE.js-EXAMPLE/play/" data-event="door" data-door="play" aria-label="あそぶ — サンプルサイトへ">あそぶ<span aria-hidden="true">↗</span></a><a href="../develop/" data-event="door" data-door="develop">つくる</a></div><div class="nav-tools"><details class="tools-menu"><summary>メニュー</summary><div class="tools-panel"><a href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js" data-event="github">GitHub ↗</a><a href="../api_doc/" data-event="api">APIリファレンス</a><a href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/issues/new" data-event="feedback-open" data-feedback>不具合・要望</a></div></details><div class="language-switch" role="group" aria-label="言語"><a data-event="sample-link" href="./" data-lang="ja" hreflang="ja" lang="ja" aria-current="true">日本語</a><a data-event="sample-link" href="../en/sample-data/" data-lang="en" hreflang="en" lang="en">EN</a></div></div></nav></header>
 
-  <main>
+  <main id="main"><div class="sample-preview-note" role="status">このプレビューには動画・波形・比較表のデータが含まれていません。試技の説明とダウンロードリンクは利用できます。公開時にデータを読み込むと、動画・波形・比較表を表示します。 <a href="README.dataset.md" data-event="sample-source">データの出典・収録方法</a></div>
     <section class="page-hero" aria-labelledby="page-title">
       <div class="page-hero-inner">
         <div>
@@ -887,17 +864,17 @@
           <h1 id="page-title" data-i18n="heroTitle">歩行と走行のサンプルデータ</h1>
           <p class="hero-lead" data-i18n="heroLead">通常歩行、病的歩行の模擬8種、トレッドミル走行3速度。左右のインソールの加速度・角速度・足底圧を、撮影動画と時刻をそろえて見られます。CSV・ARKit骨格・動画は、まとめても試技ごとにもダウンロードできます。</p>
           <div class="hero-actions">
-            <a class="button primary" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-data.zip"><span data-i18n="heroDownloadAll">すべてダウンロード</span><span class="meta">ZIP · 50.9 MB</span></a>
-            <a class="button secondary" href="#viewer" data-i18n="heroViewer">ビューアで見る</a>
-            <a class="button secondary" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/tag/sample-data-v1" data-i18n="heroRelease">GitHub Releases</a>
+            <a data-event="sample-link" class="button primary" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-data.zip"><span data-i18n="heroDownloadAll">すべてダウンロード</span><span class="meta">ZIP · 50.9 MB</span></a>
+            <a data-event="sample-link" class="button secondary" href="#viewer" data-i18n="heroViewer">ビューアで見る</a>
+            <a data-event="sample-link" class="button secondary" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/tag/sample-data-v1" data-i18n="heroRelease">GitHub Releases</a>
           </div>
-          <p class="hero-terms" data-i18n-html="heroTerms">ダウンロードする前に<a href="#terms">利用条件</a>をご確認ください。データの再配布はできません。</p>
+          <p class="hero-terms" data-i18n-html="heroTerms">ダウンロードする前に<a data-event="sample-link" href="#terms">利用条件</a>をご確認ください。データの再配布はできません。</p>
         </div>
         <div class="hero-posters" aria-hidden="true">
-          <img src="files/01_normal_walking/poster.jpg" alt="" width="402" height="874">
-          <img src="files/03_freezing/poster.jpg" alt="" width="402" height="874">
-          <img src="files/05_circumduction/poster.jpg" alt="" width="402" height="874">
-          <img src="files/12_running_12kmh/poster.jpg" alt="" width="402" height="874">
+          <img data-recording-src="files/01_normal_walking/poster.jpg" alt="" width="402" height="874">
+          <img data-recording-src="files/03_freezing/poster.jpg" alt="" width="402" height="874">
+          <img data-recording-src="files/05_circumduction/poster.jpg" alt="" width="402" height="874">
+          <img data-recording-src="files/12_running_12kmh/poster.jpg" alt="" width="402" height="874">
         </div>
       </div>
       <div class="page-facts" aria-label="データの概要" data-i18n-aria-label="factsLabel">
@@ -948,8 +925,8 @@
         </div>
         <div class="trial-grid">
           <article class="trial-card group-normal">
-            <a class="trial-thumb" href="#trial-01_normal_walking" data-trial-link="01_normal_walking">
-              <img src="files/01_normal_walking/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-01_normal_walking" data-trial-link="01_normal_walking">
+              <img data-recording-src="files/01_normal_walking/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -957,14 +934,14 @@
               <h3 data-i18n="t01Name">通常歩行（5 m）</h3>
               <p data-i18n="t01Summary">比較の基準。踵から着地し、蹴り出しで踵をしっかり持ち上げる。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-01_normal_walking" data-trial-link="01_normal_walking" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-01_normal_walking.zip">ZIP<span class="meta">1.9 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-01_normal_walking" data-trial-link="01_normal_walking" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-01_normal_walking.zip">ZIP<span class="meta">1.9 MB</span></a>
               </div>
             </div>
           </article>
           <article class="trial-card group-bilateral">
-            <a class="trial-thumb" href="#trial-02_short_stepping" data-trial-link="02_short_stepping">
-              <img src="files/02_short_stepping/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-02_short_stepping" data-trial-link="02_short_stepping">
+              <img data-recording-src="files/02_short_stepping/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -972,14 +949,14 @@
               <h3 data-i18n="t02Name">小刻み歩行</h3>
               <p data-i18n="t02Summary">歩幅が通常の約1/4。蹴り出しで踵が上がらず、すり足に近い。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-02_short_stepping" data-trial-link="02_short_stepping" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-02_short_stepping.zip">ZIP<span class="meta">2.9 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-02_short_stepping" data-trial-link="02_short_stepping" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-02_short_stepping.zip">ZIP<span class="meta">2.9 MB</span></a>
               </div>
             </div>
           </article>
           <article class="trial-card group-bilateral">
-            <a class="trial-thumb" href="#trial-03_freezing" data-trial-link="03_freezing">
-              <img src="files/03_freezing/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-03_freezing" data-trial-link="03_freezing">
+              <img data-recording-src="files/03_freezing/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -987,14 +964,14 @@
               <h3 data-i18n="t03Name">すくみ足</h3>
               <p data-i18n="t03Summary">歩き出しで約4秒間すくみ、その場で小刻みに足踏みしてから歩き出す。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-03_freezing" data-trial-link="03_freezing" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-03_freezing.zip">ZIP<span class="meta">2.7 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-03_freezing" data-trial-link="03_freezing" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-03_freezing.zip">ZIP<span class="meta">2.7 MB</span></a>
               </div>
             </div>
           </article>
           <article class="trial-card group-bilateral">
-            <a class="trial-thumb" href="#trial-04_scissor" data-trial-link="04_scissor">
-              <img src="files/04_scissor/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-04_scissor" data-trial-link="04_scissor">
+              <img data-recording-src="files/04_scissor/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -1002,14 +979,14 @@
               <h3 data-i18n="t04Name">ハサミ足</h3>
               <p data-i18n="t04Summary">両足とも遊脚が側方へぶれ、つま先側から着地する。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-04_scissor" data-trial-link="04_scissor" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-04_scissor.zip">ZIP<span class="meta">3.2 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-04_scissor" data-trial-link="04_scissor" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-04_scissor.zip">ZIP<span class="meta">3.2 MB</span></a>
               </div>
             </div>
           </article>
           <article class="trial-card group-unilateral">
-            <a class="trial-thumb" href="#trial-05_circumduction" data-trial-link="05_circumduction">
-              <img src="files/05_circumduction/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-05_circumduction" data-trial-link="05_circumduction">
+              <img data-recording-src="files/05_circumduction/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -1017,14 +994,14 @@
               <h3 data-i18n="t05Name">ぶん回し歩行</h3>
               <p data-i18n="t05Summary">患側の脚を外側に回して振り出す。遊脚幅は26 cm。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-05_circumduction" data-trial-link="05_circumduction" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-05_circumduction.zip">ZIP<span class="meta">3.0 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-05_circumduction" data-trial-link="05_circumduction" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-05_circumduction.zip">ZIP<span class="meta">3.0 MB</span></a>
               </div>
             </div>
           </article>
           <article class="trial-card group-unilateral">
-            <a class="trial-thumb" href="#trial-06_steppage" data-trial-link="06_steppage">
-              <img src="files/06_steppage/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-06_steppage" data-trial-link="06_steppage">
+              <img data-recording-src="files/06_steppage/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -1032,14 +1009,14 @@
               <h3 data-i18n="t06Name">鶏歩（下垂足）</h3>
               <p data-i18n="t06Summary">つま先が下がったまま、前足部から着地する（接地角 +18°）。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-06_steppage" data-trial-link="06_steppage" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-06_steppage.zip">ZIP<span class="meta">2.9 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-06_steppage" data-trial-link="06_steppage" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-06_steppage.zip">ZIP<span class="meta">2.9 MB</span></a>
               </div>
             </div>
           </article>
           <article class="trial-card group-unilateral">
-            <a class="trial-thumb" href="#trial-07_antalgic" data-trial-link="07_antalgic">
-              <img src="files/07_antalgic/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-07_antalgic" data-trial-link="07_antalgic">
+              <img data-recording-src="files/07_antalgic/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -1047,14 +1024,14 @@
               <h3 data-i18n="t07Name">逃避性歩行</h3>
               <p data-i18n="t07Summary">痛みのある患側に体重を乗せる時間を短くする。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-07_antalgic" data-trial-link="07_antalgic" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-07_antalgic.zip">ZIP<span class="meta">3.1 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-07_antalgic" data-trial-link="07_antalgic" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-07_antalgic.zip">ZIP<span class="meta">3.1 MB</span></a>
               </div>
             </div>
           </article>
           <article class="trial-card group-unilateral">
-            <a class="trial-thumb" href="#trial-08_trendelenburg" data-trial-link="08_trendelenburg">
-              <img src="files/08_trendelenburg/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-08_trendelenburg" data-trial-link="08_trendelenburg">
+              <img data-recording-src="files/08_trendelenburg/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -1062,14 +1039,14 @@
               <h3 data-i18n="t08Name">トレンデレンブルク歩行</h3>
               <p data-i18n="t08Summary">患側は足の外側縁で支える。時間的な左右差は小さい。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-08_trendelenburg" data-trial-link="08_trendelenburg" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-08_trendelenburg.zip">ZIP<span class="meta">2.9 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-08_trendelenburg" data-trial-link="08_trendelenburg" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-08_trendelenburg.zip">ZIP<span class="meta">2.9 MB</span></a>
               </div>
             </div>
           </article>
           <article class="trial-card group-unilateral">
-            <a class="trial-thumb" href="#trial-09_duchenne" data-trial-link="09_duchenne">
-              <img src="files/09_duchenne/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-09_duchenne" data-trial-link="09_duchenne">
+              <img data-recording-src="files/09_duchenne/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -1077,14 +1054,14 @@
               <h3 data-i18n="t09Name">デュシャンヌ歩行</h3>
               <p data-i18n="t09Summary">ほかの片側性の歩行とは逆に、患側の立脚が長い。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-09_duchenne" data-trial-link="09_duchenne" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-09_duchenne.zip">ZIP<span class="meta">3.0 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-09_duchenne" data-trial-link="09_duchenne" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-09_duchenne.zip">ZIP<span class="meta">3.0 MB</span></a>
               </div>
             </div>
           </article>
           <article class="trial-card group-running">
-            <a class="trial-thumb" href="#trial-10_running_6kmh" data-trial-link="10_running_6kmh">
-              <img src="files/10_running_6kmh/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-10_running_6kmh" data-trial-link="10_running_6kmh">
+              <img data-recording-src="files/10_running_6kmh/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -1092,14 +1069,14 @@
               <h3 data-i18n="t10Name">トレッドミル走行 6 km/h</h3>
               <p data-i18n="t10Summary">立脚36〜39%、歩幅1.1 m。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-10_running_6kmh" data-trial-link="10_running_6kmh" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-10_running_6kmh.zip">ZIP<span class="meta">7.9 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-10_running_6kmh" data-trial-link="10_running_6kmh" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-10_running_6kmh.zip">ZIP<span class="meta">7.9 MB</span></a>
               </div>
             </div>
           </article>
           <article class="trial-card group-running">
-            <a class="trial-thumb" href="#trial-11_running_9kmh" data-trial-link="11_running_9kmh">
-              <img src="files/11_running_9kmh/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-11_running_9kmh" data-trial-link="11_running_9kmh">
+              <img data-recording-src="files/11_running_9kmh/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -1107,14 +1084,14 @@
               <h3 data-i18n="t11Name">トレッドミル走行 9 km/h</h3>
               <p data-i18n="t11Summary">立脚33〜34%、歩幅1.6 m。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-11_running_9kmh" data-trial-link="11_running_9kmh" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-11_running_9kmh.zip">ZIP<span class="meta">9.0 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-11_running_9kmh" data-trial-link="11_running_9kmh" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-11_running_9kmh.zip">ZIP<span class="meta">9.0 MB</span></a>
               </div>
             </div>
           </article>
           <article class="trial-card group-running">
-            <a class="trial-thumb" href="#trial-12_running_12kmh" data-trial-link="12_running_12kmh">
-              <img src="files/12_running_12kmh/poster.jpg" alt="" loading="lazy" width="402" height="874">
+            <a data-event="sample-link" class="trial-thumb" href="#trial-12_running_12kmh" data-trial-link="12_running_12kmh">
+              <img data-recording-src="files/12_running_12kmh/poster.jpg" alt="" loading="lazy" width="402" height="874">
               <span class="play" aria-hidden="true">▶</span>
             </a>
             <div class="trial-body">
@@ -1122,8 +1099,8 @@
               <h3 data-i18n="t12Name">トレッドミル走行 12 km/h</h3>
               <p data-i18n="t12Summary">立脚30〜31%、歩幅2.1 m。</p>
               <div class="trial-actions">
-                <a class="button small light" href="#trial-12_running_12kmh" data-trial-link="12_running_12kmh" data-i18n="cardView">動画と波形</a>
-                <a class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-12_running_12kmh.zip">ZIP<span class="meta">8.3 MB</span></a>
+                <a data-event="sample-link" class="button small light" href="#trial-12_running_12kmh" data-trial-link="12_running_12kmh" data-i18n="cardView">動画と波形</a>
+                <a data-event="sample-link" class="button small line" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-12_running_12kmh.zip">ZIP<span class="meta">8.3 MB</span></a>
               </div>
             </div>
           </article>
@@ -1146,7 +1123,7 @@
             <button type="button" class="icon-button" id="viewer-prev" aria-label="前の試技" data-i18n-aria-label="viewerPrev">‹</button>
             <button type="button" class="icon-button" id="viewer-next" aria-label="次の試技" data-i18n-aria-label="viewerNext">›</button>
             <div class="viewer-badges" id="viewer-badges"></div>
-            <a class="button small line" id="viewer-download" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-data.zip"><span data-i18n="viewerDownload">この試技の ZIP</span><span class="meta" id="viewer-download-size"></span></a>
+            <a data-event="sample-link" class="button small line" id="viewer-download" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/releases/download/sample-data-v1/orphe-insole-sample-data.zip"><span data-i18n="viewerDownload">この試技の ZIP</span><span class="meta" id="viewer-download-size"></span></a>
           </div>
           <div class="viewer-body" id="viewer-body" tabindex="0" aria-label="ビューア（Space: 再生・停止、← →: 1フレーム移動）" data-i18n-aria-label="viewerBodyLabel">
             <div class="viewer-media">
@@ -1387,7 +1364,7 @@ video   = t + (tZeroUnix − videoStartUnix) + videoOffsetS</code></pre>
           </div>
         </div>
         <div class="source-links">
-          <a href="https://orphe-oss.github.io/ORPHE-INSOLE.js/demo-app/#metrics" data-i18n="metricsSource">指標の定義（ORPHE INSOLE DEMO App マニュアル）</a>
+          <a data-event="sample-link" href="https://orphe-oss.github.io/ORPHE-INSOLE.js/demo-app/#metrics" data-i18n="metricsSource">指標の定義（ORPHE INSOLE DEMO App マニュアル）</a>
         </div>
       </div>
     </section>
@@ -1399,7 +1376,7 @@ video   = t + (tZeroUnix − videoStartUnix) + videoOffsetS</code></pre>
           <h2 data-i18n="termsTitle">使う前に、ご確認ください。</h2>
           <p class="lead" data-i18n="termsLead">本データの著作権は ORPHE Inc. に帰属します。同じ条件を ZIP 内の README.md にも記載しています。</p>
         </div>
-        <ol class="terms-list" data-i18n-html="termsList"><li><strong>使える範囲</strong>：教育・ワークショップ、大学・研究機関などでの非商用研究、個人制作、試作・社内検証に、無償で使えます</li><li><strong>商用利用</strong>：有料の製品・サービスの開発や評価に使う場合は、事前に <a href="https://orphe.io/">ORPHE</a> にご相談ください</li><li><strong>再配布の禁止</strong>：データそのもの（CSV・JSON・動画・画像）を再配布しないでください。共有するときは、このページへのリンクを案内してください。データから作った図表・統計値・解析結果は、論文や発表に使えます</li><li><strong>禁止事項</strong>：被験者を特定しようとすること、モザイクを外したり元の映像を復元しようとしたりすること、動画や画像を人物の識別や生成モデルの学習に使うこと</li><li><strong>出典の表示</strong>：論文・発表・公開物で使うときは「ORPHE INSOLE サンプルデータ（ORPHE Inc., 2026）」とこのページの URL を記載してください</li><li><strong>医療用途ではありません</strong>：模擬による参考データで、臨床の基準値ではありません。ORPHE INSOLE は医療機器ではなく、診断・治療の根拠には使えません</li><li><strong>無保証・変更</strong>：データは現状のまま提供し、正確性を保証しません。予告なく内容を変更したり、公開を停止したりすることがあります</li></ol>
+        <ol class="terms-list" data-i18n-html="termsList"><li><strong>使える範囲</strong>：教育・ワークショップ、大学・研究機関などでの非商用研究、個人制作、試作・社内検証に、無償で使えます</li><li><strong>商用利用</strong>：有料の製品・サービスの開発や評価に使う場合は、事前に <a data-event="sample-link" href="https://orphe.io/">ORPHE</a> にご相談ください</li><li><strong>再配布の禁止</strong>：データそのもの（CSV・JSON・動画・画像）を再配布しないでください。共有するときは、このページへのリンクを案内してください。データから作った図表・統計値・解析結果は、論文や発表に使えます</li><li><strong>禁止事項</strong>：被験者を特定しようとすること、モザイクを外したり元の映像を復元しようとしたりすること、動画や画像を人物の識別や生成モデルの学習に使うこと</li><li><strong>出典の表示</strong>：論文・発表・公開物で使うときは「ORPHE INSOLE サンプルデータ（ORPHE Inc., 2026）」とこのページの URL を記載してください</li><li><strong>医療用途ではありません</strong>：模擬による参考データで、臨床の基準値ではありません。ORPHE INSOLE は医療機器ではなく、診断・治療の根拠には使えません</li><li><strong>無保証・変更</strong>：データは現状のまま提供し、正確性を保証しません。予告なく内容を変更したり、公開を停止したりすることがあります</li></ol>
       </div>
     </section>
 
@@ -1411,23 +1388,13 @@ video   = t + (tZeroUnix − videoStartUnix) + videoOffsetS</code></pre>
             <h2 data-i18n="noticeTitle">健常者1名による模擬データです。</h2>
             <p data-i18n="noticeBody">病的歩行の臨床的な代表値ではなく、診断には使えません。アプリ出力の landingForce は全行0（未算出）、足向角（footAngle）の符号の定義は確認中です。</p>
           </div>
-          <a class="button primary" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/issues" data-i18n="noticeCta">フィードバックを送る</a>
+          <a data-event="sample-link" class="button primary" href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/issues" data-i18n="noticeCta">フィードバックを送る</a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer>
-    <div class="footer-inner">
-      <span data-i18n="footerCopyright">Copyright (C) 2025–2026, Tetsuaki BABA and ORPHE Inc.</span>
-      <div class="footer-links">
-        <a href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js">GitHub</a>
-        <a href="https://orphe.io/">orphe.io</a>
-        <a href="../README.md">README</a>
-        <a href="../LICENSE.md">LICENSE</a>
-      </div>
-    </div>
-  </footer>
+  <footer><div class="footer-inner"><div><strong>ORPHE-CORE-INSOLE.js</strong><p>Copyright (C) 2025–2026,<br>Tetsuaki BABA and ORPHE Inc.</p></div><nav class="footer-links" aria-label="フッター"><a href="../" data-event="link">ホーム</a><a href="../start/" data-event="door" data-door="start">はじめる</a><a href="/ORPHE-CORE-INSOLE.js-EXAMPLE/play/" data-event="door" data-door="play">あそぶ（サンプルサイト）</a><a href="../develop/" data-event="door" data-door="develop">つくる</a><a href="../workshop/" data-event="link">授業・ワークショップ</a><a href="../research/" data-event="link">研究で使う</a><a href="./" data-event="link" aria-current="page">サンプルデータ</a><a href="../api_doc/" data-event="link">APIリファレンス</a><a href="../LICENSE.md" data-event="link">利用方針</a><a href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js" data-event="link">GitHub ↗</a><a href="https://github.com/Orphe-OSS/ORPHE-CORE-INSOLE.js/issues/new" data-event="feedback-open" data-feedback>不具合・要望</a></nav></div></footer>
   <script src="viewer.js"></script>
   <script>
     const translations = {
@@ -1841,8 +1808,16 @@ video   = t + (tZeroUnix − videoStartUnix) + videoOffsetS</code></pre>
       });
     });
 
-    OrpheSampleViewer.init({ lang, strings: translations[lang] });
+    // A source-only checkout has no release media. Keep the preview useful and avoid broken requests.
+    if (document.body.dataset.sampleAssets === 'ready') {
+      OrpheSampleViewer.init({ lang, strings: translations[lang] });
+    } else {
+      document.querySelectorAll('.viewer button, .viewer select, .viewer input').forEach((control) => { control.disabled = true; });
+      document.querySelector('.viewer-status').textContent = lang === 'ja' ? '動画・波形は、このプレビューには含まれていません。' : 'Video and waveforms are not included in this preview.';
+    }
   </script>
+<script src="../dist/browser/orphe-core-insole-site.min.js" data-site="sdk" data-page="sample-data" data-feedback-button="hidden" defer></script>
+<script src="../assets/js/site.js" defer></script>
 </body>
 
 </html>
