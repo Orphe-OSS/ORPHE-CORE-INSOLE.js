@@ -315,7 +315,7 @@ off();
 
 | プロファイル | コマンド |
 |---|---|
-| CORE | `setLED(on, pattern)` `setLEDBrightness(0..255)` `setRange({ acc, gyro })` `setMountPosition(0..3)` `resetAttitude()` `resetAnalysisLogs()` `readDeviceInformation()` `writeDeviceInformation(settings)` |
+| CORE | `setLED(on, pattern)` `setLEDBrightness(0..255)` `setRange({ acc, gyro })` `setMountPosition(0..3)` `startInstepSetup()` `resetAttitude()` `resetAnalysisLogs()` `readDeviceInformation()` `writeDeviceInformation(settings)` |
 | INSOLE | `setDataStreamingMode(1 \| 3 \| 4)` `resetAnalysisLogs()` `readDeviceInformation()` `fetchPressureCalibrations({ timeoutMs, retries })` |
 
 ```ts
@@ -323,6 +323,16 @@ await ble.commands.setLED(true, 2);
 const info = await ble.commands.readDeviceInformation();   // ble.profile.device_information も更新される
 console.log(info.battery);
 ```
+
+CORE の取付位置は `0`: 左足底、`1`: 右足底、`2`: 左足背、`3`: 右足背です。
+足背（instep）に付けるときは、取付位置を設定してから `startInstepSetup()` で取付角度をセットアップします。足を水平にして静止した状態で呼んでください。
+
+```ts
+await ble.commands.setMountPosition(2);   // 2: 左足背, 3: 右足背
+await ble.commands.startInstepSetup();
+```
+
+取付位置が足底のままなら reject します。CORE は成否を返さないため、resolve は要求を送ったことだけを表します。計測中に足が動いたときは、もう一度呼んでください。
 
 時刻は `ble.readDateTime()` / `ble.writeDateTime(date)` / `ble.syncTime()` で扱えます（begin() の中でも自動で同期します）。
 直近に begin() で開始した種別は `ble.lastBeginType` でわかります。

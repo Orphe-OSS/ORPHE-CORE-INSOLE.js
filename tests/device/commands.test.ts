@@ -87,6 +87,24 @@ test('CORE commands: setLEDBrightness / setMountPosition / readDeviceInformation
   assert.equal(ble.profile.device_information, info);
 });
 
+test('CORE commands: startInstepSetup は足背なら 0x08 を書き、足底なら何も書かずに reject する', async () => {
+  const { ble, deviceInfo } = coreHarness();
+  await ble.begin('SENSOR_VALUES');
+
+  for (const plantar of [0, 1] as const) {
+    await ble.commands.setMountPosition(plantar);
+    const count = deviceInfo.written.length;
+    await assert.rejects(() => ble.commands.startInstepSetup(), { code: 'INVALID_MODE' });
+    assert.equal(deviceInfo.written.length, count);
+  }
+  // モックの read は 1（右足底）のまま。書込直後に古い値が読める状況でも、設定した足背で判定する
+  for (const instep of [2, 3] as const) {
+    await ble.commands.setMountPosition(instep);
+    await ble.commands.startInstepSetup();
+    assert.deepEqual(last(deviceInfo.written), [0x08]);
+  }
+});
+
 test('INSOLE commands: setDataStreamingMode / resetAnalysisLogs / readDeviceInformation', async () => {
   const { ble, deviceInfo } = insoleHarness();
   await ble.begin('SENSOR_VALUES', { streamingMode: 4 });
