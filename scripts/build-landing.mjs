@@ -1,39 +1,9 @@
 #!/usr/bin/env node
 
 /**
- * 紹介ページ（GitHub Pages）の言語別静的生成
- *
- *   node scripts/build-landing.mjs          # 各ページを正規化し en/ 配下を生成
- *   node scripts/build-landing.mjs --check  # 生成結果とコミット済みファイルの差分を検査（CI 用、書き込みなし）
- *
- * ## 何をするか
- *
- * {@link PAGES} の各ページ（`index.html` = ランディング、`sample-data/index.html` = サンプルデータ）は
- * そのページの唯一のソースであり、同時に日本語ページでもある。
- * ページ内の `translations`（en / ja 辞書）と `data-i18n*` 属性を読み取り、
- *
- *   1. ソースに **日本語** 辞書を静的に適用する（`<html lang="ja">`、title / description /
- *      og:* / canonical / hreflang / JSON-LD / 言語ボタンの状態）。この処理は冪等で、
- *      既に日本語化されたソースに再適用しても変化しない。
- *   2. 同じソースから **英語** 辞書を適用したページを `en/` 配下に生成する（`en/index.html`、
- *      `en/sample-data/index.html`）。相対 URL は生成先から解決できるよう書き換える。
- *      ページへのリンク（`sample-data/`、`../#about` など）は同じ言語のページを、それ以外
- *      （assets/… api_doc/ README.md、CSS の url()）は共有のファイルを指す（{@link rewriteRelativeUrl}）。
- *
- * これにより検索エンジンは JavaScript を実行せずに各言語の内容・lang・canonical・hreflang を
- * 読める。`?lang=` クエリによる旧リンクは、ページ内 JS が対応する静的ページへ置き換える。
- *
- * ## 編集ルール
- *
- * - 文言は各ソース内の `translations` 辞書を編集する（マークアップ側の文字列は
- *   このスクリプトが辞書で上書きするため、辞書に無い変更は失われる）。
- * - `en/` 配下は生成物。直接編集しない。
- * - 編集後は `npm run build:site` を実行し、生成物もコミットする。CI は `--check` で差分を検査する。
- *
- * このモジュールは `import` からも使え、`buildLandingPages()` は書き込みせずに
- * 生成結果を返す（tests/landing-i18n.test.ts が利用）。
- *
- * ORPHE-INSOLE.js の scripts/build-landing.js を ESM に移植したもの。
+ * Normalizes sample-data/index.html and generates en/sample-data/index.html.
+ * The landing page has its own generator in scripts/landing/build.mjs.
+ * npm run build:site / check:site run both without requiring a browser build.
  */
 
 import fs from 'node:fs';
@@ -42,13 +12,12 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const SOURCE_FILE = 'index.html';
+export const SOURCE_FILE = 'sample-data/index.html';
 export const SITE_URL = 'https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js/';
 
 /** 言語別に生成するページ。source は日本語ページ兼ソース、path はサイト内の URL パス。 */
 export const PAGES = [
-  { source: SOURCE_FILE, path: '' },
-  { source: 'sample-data/index.html', path: 'sample-data/' },
+  { source: SOURCE_FILE, path: 'sample-data/' },
 ];
 
 /** 言語ごとの配信設定。ja が既定（/ と x-default）。dir は生成先の接頭辞。 */
@@ -183,7 +152,7 @@ export function rewriteRelativeUrl(url, page, language) {
   const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(page.source), pathPart)).replace(/\/+$/, '');
   const isDirectory = /(?:^|\/)\.{0,2}$/.test(pathPart);
   let target = resolved === '.' || resolved === '' ? '' : resolved + (isDirectory ? '/' : '');
-  if (PAGES.some((p) => p.path === target || p.source === target)) target = LANGUAGES[language].dir + target;
+  if (target === '' || target === 'index.html' || PAGES.some((p) => p.path === target || p.source === target)) target = LANGUAGES[language].dir + target;
   if (isDirectory) return relativeDirectory(output, target) + suffix;
   const outputDir = path.posix.dirname(output);
   return path.posix.relative(outputDir === '.' ? '' : outputDir, target) + suffix;
@@ -268,8 +237,8 @@ function renderLanguage(source, page, language, translations, version) {
 /**
  * 生成結果を返す（書き込みはしない）。
  *
- * `options.source` / `options.sources` でソースの内容を差し替えられる（テスト用。source は index.html）。
- * `translations` は index.html の辞書、`pageTranslations` はページ（ソースのパス）ごとの辞書。
+ * `options.source` / `options.sources` でソースの内容を差し替えられる（テスト用。source は sample-data/index.html）。
+ * `translations` は sample-data/index.html の辞書、`pageTranslations` はページ（ソースのパス）ごとの辞書。
  * `missing` は全ページを通した、辞書に無いキー。
  */
 export function buildLandingPages(options = {}) {

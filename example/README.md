@@ -23,3 +23,9 @@ Web Bluetooth に対応したブラウザ（Chrome / Edge）で開く。
         →  ble.availableModes       このデバイスで使えるモード
         →  ble.begin(type)          選んだモードで計測開始
 ```
+
+## サイト機能（v0.6.0 から）
+
+Toolkitはアクセス計測・ブラウザ内のゲーム結果・報告画面を提供します。公式サイト以外では初期状態で無効です。自分のサイトで有効にする場合は、自分の送信先を指定します。設定例と結果の記録方法は各サンプルページの末尾、または[サイト機能ガイド](../docs/site-features.md)にあります。
+
+Since v0.6.0, the toolkit includes analytics, browser-local results and feedback. They are off by default outside the official sites. Configure your own destinations to opt in. Each example shows a short snippet; see the [site features guide](../docs/site-features.md).

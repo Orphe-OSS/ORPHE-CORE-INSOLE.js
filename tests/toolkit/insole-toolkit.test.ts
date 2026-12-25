@@ -150,3 +150,141 @@ test('simulator: 同じスロットで設定を変えて呼び直すとシミュ
   input.checked = false;
   await toggleInsoleModule(input, {});
 });
+
+import { site } from '../../src/toolkit/site/index.ts';
+import type { TestContext } from 'node:test';
+
+function fakeSite(t: TestContext, enabled = true, buttonVisible = true) {
+  const hits: Array<{ status: string; error?: string }> = [];
+  const providers: Array<() => Record<string, string | number | boolean>> = [];
+  const enabledDescriptor = Object.getOwnPropertyDescriptor(site, 'enabled')!;
+  Object.defineProperty(site, 'enabled', { configurable: true, value: enabled });
+  const feedback = site.feedback as typeof site.feedback & { buttonVisible?: boolean; registerButton?: (button: HTMLButtonElement) => void };
+  const visibleDescriptor = Object.getOwnPropertyDescriptor(feedback, 'buttonVisible');
+  Object.defineProperty(feedback, 'buttonVisible', { configurable: true, value: buttonVisible });
+  t.after(() => {
+    Object.defineProperty(site, 'enabled', enabledDescriptor);
+    if (visibleDescriptor) Object.defineProperty(feedback, 'buttonVisible', visibleDescriptor);
+    else delete feedback.buttonVisible;
+  });
+  t.mock.method(site, 'ble', (status: string, detail?: { error?: string }) => { hits.push({ status, ...detail }); });
+  t.mock.method(site, 'diagnostics', (provider: () => Record<string, string | number | boolean>) => { providers.push(provider); });
+  if (feedback.registerButton) t.mock.method(feedback as { registerButton: (button: HTMLButtonElement) => void }, 'registerButton', () => {});
+  return { hits, providers };
+}
+
+// Inline fixture captured from unmodified v0.5.0 build functions at 8b1c943b657ce4ea78a0d194a96cbb5688932e70.
+const V050_DOM = "<div id=\"toolkit\"><div class=\"form-check form-switch d-flex\" id=\"insole_toolkit0\"><input class=\"form-check-input position-relative\" type=\"checkbox\" role=\"switch\" id=\"switch_ble0\" value=\"0\" aria-label=\"Connect Reference\"><label class=\"form-check-label ms-1\">Reference</label><span class=\"\" id=\"ui0\" style=\"visibility: hidden;\"><span class=\"text-muted ms-1\" id=\"icon_bluetooth0\"><i class=\"bi bi-activity position-relative\">\n        <span class=\"position-absolute top-0 start-50 translate-middle badge text-muted\" style=\"font-size:0.2em;\" id=\"freq0\">\n        </span>\n      </i></span><span class=\"ms-1\" id=\"icon_lr0\" title=\"mount position (L/R)\"><span class=\"badge bg-secondary\" id=\"lr_badge0\">-</span></span><span class=\"text-muted ms-1\" id=\"icon_battery0\" insole_id=\"0\"><i class=\"bi bi-battery\"></i></span><span class=\"ms-1\" id=\"icon_fw0\" style=\"display: none;\" title=\"firmware version\"><span class=\"badge bg-light text-secondary border\" id=\"fw_badge0\"></span></span><span class=\"text-warning ms-1\" id=\"icon_reconnect0\" style=\"display: none;\" title=\"auto reconnecting...\"><i class=\"bi bi-arrow-repeat\"></i><span class=\"small\" id=\"reconnect_text0\"></span></span><span class=\"text-muted ms-1\" id=\"icon_settings0\" value=\"0\" title=\"settings for streaming mode.\" data-bs-toggle=\"modal\" data-bs-target=\"#settings_modal0\"><i class=\"bi bi-gear\"></i></span></span></div></div><div class=\"modal fade\" id=\"settings_modal0\" tabindex=\"-1\" aria-hidden=\"true\"><div class=\"modal-dialog text-dark\"><div class=\"modal-content\"><div class=\"modal-header\"><h5 class=\"modal-title\"><i class=\"bi bi-gear\"></i> INSOLE00 Settings</h5>\n        <button type=\"button\" class=\"btn-close\" data-bs-dismiss=\"modal\" aria-label=\"Close\"></button></div><div class=\"modal-body\"><fieldset class=\"border rounded p-2 mt-2\">\n    <legend class=\"float-none w-auto px-1 mb-1 small\">Data Outputs</legend>\n    <div class=\"form-check form-check-inline mb-0\">\n      <input class=\"form-check-input\" type=\"checkbox\" id=\"output_sensor_values0\">\n      <label class=\"form-check-label small\" for=\"output_sensor_values0\">Raw Sensor Data</label>\n    </div>\n    <div class=\"form-check form-check-inline mb-0\">\n      <input class=\"form-check-input\" type=\"checkbox\" id=\"output_step_analysis0\" title=\"\">\n      <label class=\"form-check-label small\" for=\"output_step_analysis0\">Step Analysis</label>\n    </div>\n  </fieldset>\n  <div class=\"form-floating mt-2\">\n    <select class=\"form-select text-black\" id=\"select_sensor_data_mode0\">\n      <option value=\"realtime\">Realtime</option>\n      <option value=\"fifo\" title=\"\">FIFO (gyro + acc + press, no quat)</option>\n    </select>\n    <label for=\"select_sensor_data_mode0\" class=\"small\">Raw Data Acquisition</label>\n  </div>\n  <div class=\"form-floating mt-2\">\n    <select class=\"form-select text-black\" id=\"select_streaming_mode0\" onchange=\"changeInsoleStreamingMode(0, this);\">\n      <option value=\"1\">1: quat + gyro + acc (200Hz)</option>\n      <option value=\"3\">3: gyro + acc + press (200Hz)</option>\n      <option value=\"4\" selected=\"\">4: gyro + acc + press + quat (100Hz)</option>\n    </select>\n    <label for=\"select_streaming_mode0\" class=\"small\">Realtime Streaming Format</label>\n  </div>\n  <div id=\"toolkit_mode_status0\" class=\"small text-muted mt-2\" role=\"status\">Changes apply on the next connection.</div>\n  <div id=\"toolkit_mode_note0\" class=\"small text-muted mt-1\">Realtime Raw and Step Analysis can run together. FIFO is lossless Raw recording and runs alone.</div>\n  <div class=\"row mt-3 small text-muted\">\n    <div class=\"col-6\">Accelerometer Range: <span id=\"info_acc_range0\">-</span> g</div>\n    <div class=\"col-6\">Gyroscope Range: <span id=\"info_gyro_range0\">-</span> °/s</div>\n  </div>\n  <div class=\"row mt-1 small text-muted\">\n    <div class=\"col-12\">Mount Position: <span id=\"info_mount_position0\">-</span></div>\n  </div>\n  <div class=\"row mt-1 small text-muted\">\n    <div class=\"col-12\">Firmware: <span id=\"info_firmware0\">-</span></div>\n  </div>\n  <div class=\"d-grid gap-2 col-10 mx-auto mt-4\">\n    <button class=\"btn btn-warning text-white\" type=\"button\" onclick=\"resetInsoleModule(0);\">Reset\n      Analysis Logs</button>\n  </div></div></div></div></div>";
+
+test('site disabled: rendered DOM is byte-identical to v0.5.0', t => {
+  fakeSite(t, false);
+  document.body.innerHTML = '<div id="toolkit"></div>';
+  buildInsoleToolkit(document.getElementById('toolkit')!, 'Reference');
+  assert.equal(document.body.innerHTML, V050_DOM);
+});
+
+test('site feedback: enabled header button opens without automatic focus', t => {
+  fakeSite(t);
+  const open = t.mock.method(site.feedback, 'open', () => {});
+  setup();
+  const button = document.querySelector<HTMLButtonElement>('.orphe-toolkit-feedback')!;
+  assert.ok(button);
+  assert.equal(button.type, 'button');
+  assert.equal(button.getAttribute('aria-label'), '不具合・要望');
+  assert.equal(button.style.minHeight, '44px');
+  assert.equal(button.style.minWidth, '44px');
+  assert.notEqual(document.activeElement, button);
+  button.click();
+  assert.equal(open.mock.callCount(), 1);
+});
+
+test('site feedback: page-owned button suppresses toolkit button', t => {
+  fakeSite(t, true, false);
+  setup();
+  assert.equal(document.querySelector('.orphe-toolkit-feedback'), null);
+});
+
+test('site funnel: one chooser attempt and ready result; no notification/reconnect duplicates', async t => {
+  const { hits, providers } = fakeSite(t);
+  const { insole, bluetooth, input } = setup();
+  const original = insole.profile.requestDeviceOptions;
+  bluetooth.chooserQueue.push(mockInsoleDevice().device);
+  input.checked = true;
+  await toggleInsoleModule(input, { autoReconnect: false });
+  assert.deepEqual(hits.map(h => h.status), ['attempt', 'ok']);
+  assert.equal(insole.profile.requestDeviceOptions, original);
+  insole.fireListeners('onReconnectAttempt', [{ attempt: 1, maxAttempts: 3 }]);
+  insole.fireListeners('onReconnectSuccess', []);
+  insole.emitter.emit('SENSOR_VALUES', [{ ble_frequency: 50 }]);
+  assert.deepEqual(hits.map(h => h.status), ['attempt', 'ok']);
+  const diagnostic = providers.at(-1)!();
+  assert.equal(diagnostic.toolkit, 'insole');
+  assert.equal(diagnostic.connected, true);
+  assert.equal(diagnostic.slot, 0);
+  assert.ok(!/device|serial|address|name/i.test(Object.keys(diagnostic).join(' ')));
+  input.checked = false;
+  await toggleInsoleModule(input, { autoReconnect: false });
+  assert.equal(providers.at(-1)!().connected, false);
+});
+
+for (const [name, status, expectedError] of [
+  ['NotFoundError', 'cancel', undefined],
+  ['NetworkError', 'fail', 'NetworkError'],
+  ['private-device-name', 'fail', 'Error'],
+] as const) {
+  test(`site funnel: ${name} is safely classified`, async t => {
+    const { hits } = fakeSite(t);
+    const { bluetooth, input } = setup();
+    t.mock.method(bluetooth, 'requestDevice', async () => { throw Object.assign(new Error('private serial and name'), { name }); });
+    t.mock.method(console, 'error', () => {});
+    input.checked = true;
+    await toggleInsoleModule(input, { autoReconnect: false });
+    assert.deepEqual(hits, [{ status: 'attempt' }, { status, ...(expectedError ? { error: expectedError } : {}) }]);
+    assert.equal(input.checked, false);
+  });
+}
+
+test('site funnel: missing Bluetooth reports unsupported without chooser attempt', async t => {
+  const { hits } = fakeSite(t);
+  const { insole, input } = setup();
+  t.mock.method(insole, 'begin', async () => { throw Object.assign(new Error('Unavailable'), { code: 'NO_BLUETOOTH' }); });
+  t.mock.method(console, 'error', () => {});
+  input.checked = true;
+  await toggleInsoleModule(input, { autoReconnect: false });
+  assert.deepEqual(hits, [{ status: 'unsupported' }]);
+});
+
+test('site hooks throwing or rejecting cannot break a connection', async t => {
+  fakeSite(t);
+  t.mock.method(site, 'ble', () => { throw new Error('site unavailable'); });
+  t.mock.method(site, 'diagnostics', () => Promise.reject(new Error('site unavailable')));
+  const { insole, bluetooth, input } = setup();
+  bluetooth.chooserQueue.push(mockInsoleDevice().device);
+  input.checked = true;
+  await toggleInsoleModule(input, { autoReconnect: false });
+  assert.equal(insole.isConnected(), true);
+  input.checked = false;
+  await toggleInsoleModule(input, { autoReconnect: false });
+  assert.equal(insole.isConnected(), false);
+});
+
+
+test('site funnel: NotFoundError after selection is a GATT failure, not cancellation', async t => {
+  const { hits } = fakeSite(t);
+  const { bluetooth, input } = setup();
+  const { device } = mockInsoleDevice();
+  t.mock.method(device.gatt, 'connect', async () => { throw new DOMException('Missing GATT service', 'NotFoundError'); });
+  bluetooth.chooserQueue.push(device);
+  t.mock.method(console, 'error', () => {});
+  input.checked = true;
+  await toggleInsoleModule(input, { autoReconnect: false });
+  assert.deepEqual(hits, [{ status: 'attempt' }, { status: 'fail', error: 'NotFoundError' }]);
+});
+
+
+test('site feedback: rebuilding a header never duplicates the page entry', t => {
+  fakeSite(t);
+  setup();
+  buildInsoleToolkit(document.getElementById('toolkit')!, 'Another header');
+  assert.equal(document.querySelectorAll('.orphe-toolkit-feedback').length, 1);
+});

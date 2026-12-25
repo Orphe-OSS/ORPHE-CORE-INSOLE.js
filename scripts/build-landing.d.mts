@@ -1,4 +1,4 @@
-/** scripts/build-landing.mjs の型定義（tests/landing-i18n.test.ts から参照する） */
+/** scripts/build-landing.mjs（sample-data ページの生成）の型定義 */
 
 export type LandingLanguage = 'ja' | 'en';
 

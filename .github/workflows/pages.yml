@@ -1,8 +1,8 @@
 # GitHub Pages（https://orphe-oss.github.io/ORPHE-CORE-INSOLE.js/）を組み立てて公開する
 #
 # 公開するもの:
-#   index.html / en/index.html   ランディングページ（index.html が正本。en/ は scripts/build-landing.mjs の生成物）
-#   sample-data/ / en/sample-data/  サンプルデータのページ（同上）。動画・ポスター・波形 JSON（sample-data/files/）は
+#   index.html / ja/index.html / en/index.html   ランディングページ（scripts/landing/ が正本）
+#   sample-data/ / en/sample-data/  サンプルデータのページ（sample-data/index.html が正本）。動画・ポスター・波形 JSON（sample-data/files/）は
 #                                git に入れず、ここで GitHub Releases の ZIP から生成する（scripts/sample-data.mjs fetch）
 #   assets/                      画像・動画・フォント
 #   api_doc/                     TypeDoc の出力（.gitignore 対象なので、ここで生成する）
@@ -18,6 +18,11 @@ on:
     paths:
       - index.html
       - en/**
+      - ja/**
+      - scripts/landing/**
+      - vite.site.config.ts
+      - vite.device.config.ts
+      - vite.toolkit.config.ts
       - assets/**
       - sample-data/**
       - README.md
@@ -56,7 +61,7 @@ jobs:
       # install script は fsevents（macOS のみ）だけなので ubuntu では無効化して困らない
       - run: npm ci --ignore-scripts
 
-      # en/index.html が index.html から生成した結果と一致することを確認する
+      # LP と sample-data の生成結果が正本と一致することを確認する
       - run: npm run check:site
 
       # サンプルデータの ZIP を Release から取得し、trials.json の SHA-256 と照合してから sample-data/files/ を生成する
@@ -87,12 +92,17 @@ jobs:
             walk("api_doc");
           '
 
+      - name: サイト機能のバンドルを作る
+        run: npm run build:browser
+
       - name: _site を組み立てる
         run: |
           rm -rf _site
-          mkdir -p _site/en/sample-data
+          mkdir -p _site/en/sample-data _site/ja _site/dist/browser
           cp index.html README.md LICENSE.md robots.txt _site/
           cp en/index.html _site/en/
+          cp ja/index.html _site/ja/
+          cp dist/browser/orphe-core-insole-site.min.js _site/dist/browser/
           cp en/sample-data/index.html _site/en/sample-data/
           cp -R assets _site/assets
           cp -R sample-data _site/sample-data

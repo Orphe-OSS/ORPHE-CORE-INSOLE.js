@@ -1,0 +1,125 @@
+{
+  "ORPHE-CORE.js/images/product/orphe-core-3-front.jpg": {
+    "file": "assets/images/landing/orphe-core-3-front.jpg"
+  },
+  "ORPHE-CORE.js/images/shoelace-mount-on-shoe.webp": {
+    "file": "assets/images/landing/shoelace-mount-on-shoe.webp"
+  },
+  "ORPHE-CORE.js/images/led_blinking.gif": {
+    "file": "assets/images/landing/led_blinking.gif",
+    "still": "assets/images/landing/led_blinking.still.jpg"
+  },
+  "ORPHE-CORE.js/examples/_thumbnails/ws-tmu2025.png": {
+    "file": "assets/images/landing/ws-tmu2025.jpg"
+  },
+  "site/assets/images/site/photo/insole-pair.jpg": {
+    "file": "assets/images/landing/insole-pair.jpg"
+  },
+  "site/assets/images/manual/pressure-placement-insl1-1.jpg": {
+    "file": "assets/images/landing/pressure-placement-insl1-1.jpg"
+  },
+  "site/assets/images/site/home/screen-sample-data.jpg": {
+    "file": "assets/images/landing/screen-sample-data.jpg"
+  },
+  "EXAMPLE/_thumbnails/super-hurdle.png": {
+    "file": "assets/images/landing/examples/game-super-hurdle.jpg"
+  },
+  "EXAMPLE/_thumbnails/super-start.png": {
+    "file": "assets/images/landing/examples/game-super-start.jpg"
+  },
+  "EXAMPLE/_thumbnails/super-relay.png": {
+    "file": "assets/images/landing/examples/game-super-relay.jpg"
+  },
+  "EXAMPLE/_thumbnails/super-jump.png": {
+    "file": "assets/images/landing/examples/game-super-jump.jpg"
+  },
+  "EXAMPLE/_thumbnails/hurdle-110m.png": {
+    "file": "assets/images/landing/examples/game-hurdle.jpg"
+  },
+  "EXAMPLE/_thumbnails/super-pingpong.png": {
+    "file": "assets/images/landing/examples/game-super-pingpong.jpg"
+  },
+  "EXAMPLE/_thumbnails/udon.png": {
+    "file": "assets/images/landing/examples/udon.jpg"
+  },
+  "EXAMPLE/_thumbnails/ddr.png": {
+    "file": "assets/images/landing/examples/game-ddr.jpg"
+  },
+  "EXAMPLE/_thumbnails/boxing.png": {
+    "file": "assets/images/landing/examples/game-boxing.jpg"
+  },
+  "EXAMPLE/_thumbnails/pingpong.png": {
+    "file": "assets/images/landing/examples/game-pingpong.jpg"
+  },
+  "EXAMPLE/_thumbnails/move-your-feet.png": {
+    "file": "assets/images/landing/examples/moveyourfeet.jpg"
+  },
+  "EXAMPLE/_thumbnails/drum.png": {
+    "file": "assets/images/landing/examples/drum_test.jpg"
+  },
+  "EXAMPLE/_thumbnails/insole-terminal.jpg": {
+    "file": "assets/images/landing/examples/terminal.jpg"
+  },
+  "EXAMPLE/SENSOR-DASHBOARD/data-viewer.gif": {
+    "file": "assets/images/landing/examples/sensor-dashboard.gif",
+    "still": "assets/images/landing/examples/sensor-dashboard.still.jpg"
+  },
+  "EXAMPLE/_thumbnails/visualize.png": {
+    "file": "assets/images/landing/examples/visualize.jpg"
+  },
+  "EXAMPLE/_thumbnails/foot-angle.png": {
+    "file": "assets/images/landing/examples/foot-angle.jpg"
+  },
+  "EXAMPLE/_thumbnails/pronation.png": {
+    "file": "assets/images/landing/examples/pronation.jpg"
+  },
+  "EXAMPLE/_thumbnails/airwalker.png": {
+    "file": "assets/images/landing/examples/airwalker.jpg"
+  },
+  "EXAMPLE/_thumbnails/pose.png": {
+    "file": "assets/images/landing/examples/pose.jpg"
+  },
+  "EXAMPLE/_thumbnails/oh1.png": {
+    "file": "assets/images/landing/examples/oh1.jpg"
+  },
+  "EXAMPLE/_thumbnails/sensor-calibration.png": {
+    "file": "assets/images/landing/examples/sensor-calibration.jpg"
+  },
+  "EXAMPLE/_thumbnails/insole-showcase.jpg": {
+    "file": "assets/images/landing/examples/showcase.jpg"
+  },
+  "EXAMPLE/_thumbnails/insole-gait-report.svg": {
+    "file": "assets/images/landing/examples/gait-report.svg"
+  },
+  "EXAMPLE/_thumbnails/insole-balance-sway.jpg": {
+    "file": "assets/images/landing/examples/balance-sway.jpg"
+  },
+  "EXAMPLE/_thumbnails/insole-balance-tuner.jpg": {
+    "file": "assets/images/landing/examples/balance-tuner.jpg"
+  },
+  "EXAMPLE/_thumbnails/insole-music-shoe.jpg": {
+    "file": "assets/images/landing/examples/music-shoe.jpg"
+  },
+  "EXAMPLE/_thumbnails/insole-hula-motion-sonifier.jpg": {
+    "file": "assets/images/landing/examples/hula-motion-sonifier.jpg"
+  },
+  "EXAMPLE/LIGHT/teaser.gif": {
+    "file": "assets/images/landing/examples/light.gif",
+    "still": "assets/images/landing/examples/light.still.jpg"
+  },
+  "EXAMPLE/_thumbnails/motion-basics.png": {
+    "file": "assets/images/landing/examples/motion-basics.jpg"
+  },
+  "EXAMPLE/_thumbnails/coretoolkit-starter.png": {
+    "file": "assets/images/landing/examples/coretoolkit-starter.jpg"
+  },
+  "EXAMPLE/_thumbnails/insole-calibrated-pressure.svg": {
+    "file": "assets/images/landing/examples/calibrated-pressure.svg"
+  },
+  "EXAMPLE/_thumbnails/insole-step-analysis.svg": {
+    "file": "assets/images/landing/examples/step-analysis.svg"
+  },
+  "EXAMPLE/_thumbnails/gesture-demo.png": {
+    "file": "assets/images/landing/examples/gesture-demo.jpg"
+  }
+}

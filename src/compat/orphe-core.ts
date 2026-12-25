@@ -17,7 +17,7 @@ import type {
   CoreStridePayload,
   CoreVec3,
 } from '../profiles/core.ts';
-import { CoreProfile, coreProfile, decodeCoreDeviceInformation, encodeCoreDeviceInformation } from '../profiles/core.ts';
+import { CoreProfile, coreCommands, coreProfile, decodeCoreDeviceInformation, encodeCoreDeviceInformation } from '../profiles/core.ts';
 import { ORPHE_UUID } from '../protocol/uuids.ts';
 import { DEVICE_INFORMATION_OPCODE } from '../protocol/commands.ts';
 import type { EulerAngles, Quat, Vec3 } from '../protocol/geometry.ts';
@@ -172,7 +172,7 @@ export class Orphe extends LegacyDevice<CoreSensorFields> {
     await this.setDeviceInformation(info);
   }
 
-  /** 取付位置を設定する（0: left-instep, 1: right-instep, 2: left-plantar, 3: right-plantar） */
+  /** 取付位置を設定する（0: left-plantar, 1: right-plantar, 2: left-instep, 3: right-instep） */
   async setMountPosition(position: number): Promise<void> {
     if (!Number.isInteger(position) || position < 0 || position > 3) {
       throw new Error('Invalid position');
@@ -181,6 +181,14 @@ export class Orphe extends LegacyDevice<CoreSensorFields> {
     info.lr = position;
     this.profile.device_information = info;
     await this.setDeviceInformation(info);
+  }
+
+  /**
+   * 足背（instep）の取付角度のセットアップを要求する。足を水平にして静止した状態で呼ぶ。
+   * 取付位置が足底なら reject する。FW は成否を返さない（詳細は CoreCommands.startInstepSetup）。
+   */
+  startInstepSetup(): Promise<void> {
+    return coreCommands(this.profile, this.transport).startInstepSetup();
   }
 
   /** 姿勢（クォータニオン計算）をリセットする */

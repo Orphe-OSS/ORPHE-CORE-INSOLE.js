@@ -8,8 +8,9 @@
  */
 import { BleSharedBridge, CORE_ACC_RANGES, CORE_GYRO_RANGES, OrpheCoreInsole, coreProfile } from '../index.ts';
 import type { BeginOptions, CoreCommands, CoreProfile, CoreSensorFields } from '../index.ts';
-import { buildElement, byId } from './dom.ts';
-import { duplicateDeviceGuard } from './device-guard.ts';
+import { appendToolkitFeedback, buildElement, byId } from './dom.ts';
+import { duplicateDeviceGuard, toolkitSiteCall, toolkitSiteConnection, toolkitSiteWatchDisconnect } from './device-guard.ts';
+import { site } from './site/index.ts';
 
 /** buildCoreToolkit() のオプション（残りのキーは begin() へ透過する） */
 export interface CoreToolkitOptions extends Record<string, unknown> {
@@ -56,6 +57,9 @@ export const cores: ToolkitCore[] = [createToolkitCore(0), createToolkitCore(1)]
 
 /** cores の別名 */
 export const bles = cores;
+
+// Rebuilding a header must not retain stale providers or consume the site's provider cap.
+const siteProviders = new Map<number, () => Record<string, string | number | boolean>>();
 
 const toolkitOptions = new Map<number, CoreToolkitOptions>();
 const connecting = new Set<number>();
@@ -115,6 +119,14 @@ export function buildCoreToolkit(
     else if (options.range.gyro == 500) options.range.gyro = 1;
     else if (options.range.gyro == 250) options.range.gyro = 0;
   }
+
+  if (!siteProviders.has(core_id)) siteProviders.set(core_id, () => ({
+    toolkit: 'core', slot: core_id, profile: 'core',
+    connected: core(core_id).isConnected(),
+    mode: byId<HTMLSelectElement>(`select_notify${core_id}`)?.value || byId<HTMLInputElement>(`switch_ble${core_id}`)?.getAttribute('notification') || notification,
+    firmware: core(core_id).isConnected() ? core(core_id).firmware?.name || '' : '',
+  }));
+  toolkitSiteCall(() => site.diagnostics(siteProviders.get(core_id)!));
 
   const div_form_check = buildElement('div', '', 'form-ckeck form-switch d-flex', '', parent_element);
   div_form_check.id = `core_toolkit${core_id}`;
@@ -214,12 +226,16 @@ export function buildCoreToolkit(
   <div class="form-floating mt-2">
     <select class="form-select text-black" id="select_lr${core_id}" aria-label="lr"
     onchange="changeLR(${core_id},this);">
-      <option value="0" selected>LEFT instep</option>
-      <option value="1">RIGHT instep</option>
-      <option value="2">LEFT plantar</option>
-      <option value="3">RIGHT plantar</option>
+      <option value="0" selected>LEFT plantar</option>
+      <option value="1">RIGHT plantar</option>
+      <option value="2">LEFT instep</option>
+      <option value="3">RIGHT instep</option>
     </select>
     <label for="select_gyro${core_id}" class="small">LEFT/RIGHT</label>
+  </div>
+  <div class="d-grid gap-2 col-10 mx-auto mt-3">
+    <button class="btn btn-outline-primary" type="button" id="button_instep_setup${core_id}" onclick="startCoreInstepSetup(${core_id});">Instep Setup</button>
+    <div class="small text-muted" id="instep_setup_status${core_id}" role="status"></div>
   </div>
   <div class="d-grid gap-2 col-12 mx-auto mt-4">
     <label for="range_brightness${core_id}" class="form-label small">LED Brightness</label>
@@ -243,6 +259,7 @@ export function buildCoreToolkit(
       void switchCoreBluetoothDevice(core_id, options);
     });
   }
+  appendToolkitFeedback(div_form_check);
 }
 
 /**
@@ -257,6 +274,7 @@ export function guardCoreToolkitBluetooth(options: CoreToolkitGuardOptions = {})
   const canUseWebBluetooth = window.isSecureContext && !!(navigator as { bluetooth?: unknown }).bluetooth && !isEmbeddedBrowser;
 
   if (canUseWebBluetooth) return true;
+  toolkitSiteCall(() => site.ble('unsupported'));
 
   coreIds.forEach(function (coreId) {
     const switchBle = byId<HTMLInputElement>(`switch_ble${coreId}`);
@@ -304,6 +322,8 @@ export async function toggleCoreModule(dom: HTMLInputElement, options: CoreToolk
     rejectDuplicates.set(number, options.rejectDuplicateDevices !== false);
     wireToolkitUi(ble);
 
+    toolkitSiteWatchDisconnect(ble);
+    const finishSiteConnection = toolkitSiteConnection(ble);
     connecting.add(number);
     dom.disabled = true;
     try {
@@ -316,6 +336,7 @@ export async function toggleCoreModule(dom: HTMLInputElement, options: CoreToolk
         await ble.begin(notification, connectOptions);
       }
     } catch (error) {
+      finishSiteConnection(error);
       const sw = byId<HTMLInputElement>(`switch_ble${number}`);
       if (sw) sw.checked = false;
       const ui = byId(`ui${number}`);
@@ -323,6 +344,7 @@ export async function toggleCoreModule(dom: HTMLInputElement, options: CoreToolk
       ble.reportError(error);
       return;
     } finally {
+      finishSiteConnection(undefined, ble.isConnected());
       connecting.delete(number);
       dom.disabled = false;
     }
@@ -365,6 +387,8 @@ export async function switchCoreBluetoothDevice(no: number, options: CoreToolkit
   rejectDuplicates.set(no, options.rejectDuplicateDevices !== false);
   wireToolkitUi(ble);
 
+  toolkitSiteWatchDisconnect(ble);
+  const finishSiteConnection = toolkitSiteConnection(ble);
   try {
     if (uiEl) uiEl.style.visibility = 'hidden';
     ble.releaseSharedBridge();
@@ -373,9 +397,12 @@ export async function switchCoreBluetoothDevice(no: number, options: CoreToolkit
     if (sw) sw.checked = !!ret;
     if (ret && uiEl) uiEl.style.visibility = 'visible';
   } catch (error) {
+    finishSiteConnection(error);
     if (sw) sw.checked = false;
     if (uiEl) uiEl.style.visibility = 'hidden';
     ble.reportError(error);
+  } finally {
+    finishSiteConnection(undefined, ble.isConnected());
   }
 }
 
@@ -427,6 +454,35 @@ export async function changeLEDBrightness(no: number, dom: HTMLInputElement): Pr
 /** 取り付け位置（左右・足背/足底）を変更する */
 export async function changeLR(no: number, dom: HTMLSelectElement): Promise<void> {
   await core(no).commands.setMountPosition(parseInt(dom.value) as 0 | 1 | 2 | 3);
+}
+
+/** セットアップの要求後、足を動かさずに待ってもらう時間（FW は完了を通知しない） */
+const INSTEP_SETUP_HOLD_MS = 3000;
+
+/** 足背（instep）の取付角度のセットアップを要求し、設定モーダルに案内を表示する */
+export async function startCoreInstepSetup(no: number): Promise<void> {
+  const target = core(no);
+  const button = byId<HTMLButtonElement>(`button_instep_setup${no}`);
+  const status = byId(`instep_setup_status${no}`);
+  const show = (message: string, failed = false) => {
+    if (!status) return;
+    status.innerText = message;
+    status.classList.toggle('text-danger', failed);
+    status.classList.toggle('text-muted', !failed);
+  };
+  if (button) button.disabled = true;
+  show('Keep your foot flat and still…');
+  try {
+    await target.commands.startInstepSetup();
+    await new Promise(resolve => setTimeout(resolve, INSTEP_SETUP_HOLD_MS));
+    show('Setup request sent. If your foot moved, run it again.');
+  } catch (error) {
+    const wrongMount = (error as { code?: string } | null)?.code === 'INVALID_MODE';
+    show(wrongMount ? 'Select LEFT instep or RIGHT instep first.' : 'Could not send the setup request.', true);
+    target.reportError(error);
+  } finally {
+    if (button) button.disabled = false;
+  }
 }
 
 /** 設定モーダルの表示をデバイスの現在値に合わせる */
