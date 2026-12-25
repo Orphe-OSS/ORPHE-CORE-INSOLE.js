@@ -8,9 +8,11 @@ import { coreProfile } from '../../src/profiles/core.ts';
 import {
   buildCoreToolkit,
   changeAccRange,
+  changeLR,
   cores,
   guardCoreToolkitBluetooth,
   resetCoreModule,
+  startCoreInstepSetup,
   toggleCoreModule,
   toggleLED,
   updateModalParameters,
@@ -141,6 +143,45 @@ test('加速度レンジの変更は左右を 0xFF（維持）にして書き込
   assert.equal((document.getElementById('range_brightness0') as HTMLInputElement).value, '100');
 });
 
+test('Instep Setup: 選択肢は仕様どおりで、足背なら 0x08 を送り、足底なら案内を出す', async t => {
+  const { bluetooth, input, errors } = setup();
+  const { device, deviceInfo } = mockCoreDevice();
+  bluetooth.chooserQueue.push(device);
+  input.checked = true;
+  await toggleCoreModule(input, NO_SHARING);
+
+  const select = document.getElementById('select_lr0') as HTMLSelectElement;
+  assert.deepEqual(Array.from(select.options).map(o => [o.value, o.text]), [
+    ['0', 'LEFT plantar'], ['1', 'RIGHT plantar'], ['2', 'LEFT instep'], ['3', 'RIGHT instep'],
+  ]);
+  const button = document.getElementById('button_instep_setup0') as HTMLButtonElement;
+  const status = document.getElementById('instep_setup_status0')!;
+
+  // 接続直後は右足底
+  const count = deviceInfo.written.length;
+  await startCoreInstepSetup(0);
+  assert.equal(deviceInfo.written.length, count);
+  assert.match(status.innerText, /Select LEFT instep or RIGHT instep/);
+  assert.equal(status.classList.contains('text-danger'), true);
+  assert.equal(button.disabled, false);
+  assert.equal(errors.length, 1);
+
+  select.value = '3';
+  await changeLR(0, select);
+  assert.equal(deviceInfo.written.at(-1)![1], 3);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const running = startCoreInstepSetup(0);
+  assert.equal(button.disabled, true);
+  assert.match(status.innerText, /Keep your foot flat and still/);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual([...deviceInfo.written.at(-1)!], [0x08]);
+  t.mock.timers.tick(3000);
+  await running;
+  assert.match(status.innerText, /Setup request sent/);
+  assert.equal(status.classList.contains('text-danger'), false);
+  assert.equal(button.disabled, false);
+});
+
 test('guardCoreToolkitBluetooth: Web Bluetooth が無ければトグルを無効化して案内を出す', () => {
   setup();
   assert.equal(guardCoreToolkitBluetooth({ coreIds: [0], messageElement: '#message' }), false);
@@ -192,11 +233,20 @@ function fakeSite(t: TestContext, enabled = true, buttonVisible = true) {
 // Inline fixture captured from unmodified v0.5.0 build functions at 8b1c943b657ce4ea78a0d194a96cbb5688932e70.
 const V050_DOM = "<div id=\"toolkit\"><div class=\"form-ckeck form-switch d-flex\" id=\"core_toolkit0\"><input class=\"form-check-input position-relative\" type=\"checkbox\" role=\"switch\" id=\"switch_ble0\" notification=\"STEP_ANALYSIS_AND_SENSOR_VALUES\" value=\"0\"><label class=\"form-check-label ms-1\">Reference</label><span class=\"\" id=\"ui0\" style=\"visibility: hidden;\"><span class=\"text-muted ms-1\" id=\"icon_bluetooth0\"><i class=\"bi bi-activity position-relative\">\n        <span class=\"position-absolute top-0 start-50 translate-middle badge text-muted\" style=\"font-size:0.2em;\" id=\"freq0\">\n        </span>\n      </i></span><span class=\"text-muted ms-1\" id=\"icon_battery0\" core_id=\"0\"><i class=\"bi bi-battery\"></i></span><span class=\"text-muted ms-1\" id=\"icon_led0\" number=\"0\" value=\"0\"><i class=\"bi bi-brightness-alt-high position-relative\"><span class=\"position-absolute  top-0 start-50 tanslate-middle badge text-muted bg-light\" style=\"font-size:0.2em;\" id=\"led_number0\">\n          0\n        </span>\n      </i></span><span class=\"text-muted ms-1\" id=\"icon_settings0\" value=\"0\" title=\"settings for notification, sensor ranges.\" data-bs-toggle=\"modal\" data-bs-target=\"#settings_modal0\"><i class=\"bi bi-gear\"></i></span><div class=\"modal fade\" id=\"settings_modal0\" tanindex=\"-1\" aria-labelledby=\"exampleModalLabel\" aria-hidden=\"true\"><div class=\"modal-dialog text-dark\"><div class=\"modal-content\"><div class=\"modal-header\"><h5 class=\"modal-title\" id=\"exampleModalLabel\"><i class=\"bi bi-gear\"></i> CORE00 Settings</h5>\n        <button type=\"button\" class=\"btn-close\" data-bs-dismiss=\"modal\" aria-label=\"Close\"></button></div><div class=\"modal-body\"><div class=\"form-floating mt-2\">\n    <select class=\"form-select text-black\" id=\"select_notify0\" aria-label=\"Floating label select example\" onchange=\"changeNotify(0, this);\">\n      <option value=\"STEP_ANALYSIS\">STEP_ANALYSIS</option>\n      <option value=\"SENSOR_VALUES\">SENSOR_VALUES</option>\n      <option value=\"STEP_ANALYSIS_AND_SENSOR_VALUES\" selected=\"\">STEP_ANALYSIS_AND_SENSOR_VALUES</option>\n    </select>\n    <label for=\"select_notify0\" class=\"small\">Realtime data protocol[not available]</label>\n  </div>\n  <div class=\"form-floating mt-2\">\n    <select class=\"form-select text-black\" id=\"select_acc0\" aria-label=\"Floating label select example\" onchange=\"changeAccRange(0,this);\">\n      <option value=\"0\" selected=\"\">2</option>\n      <option value=\"1\">4</option>\n      <option value=\"2\">8</option>\n      <option value=\"3\">16</option>\n    </select>\n    <label for=\"select_acc0\" class=\"small\">Accelerometer Range [g]</label>\n  </div>\n  <div class=\"form-floating mt-2\">\n    <select class=\"form-select text-black\" id=\"select_gyro0\" aria-label=\"Floating label select example\" onchange=\"changeGryoRange(0,this);\">\n      <option value=\"0\" selected=\"\">250</option>\n      <option value=\"1\">500</option>\n      <option value=\"2\">1000</option>\n      <option value=\"3\">2000</option>\n    </select>\n    <label for=\"select_gyro0\" class=\"small\">Gryorscope Range [g]</label>\n  </div>\n  <div class=\"form-floating mt-2\">\n    <select class=\"form-select text-black\" id=\"select_lr0\" aria-label=\"lr\" onchange=\"changeLR(0,this);\">\n      <option value=\"0\" selected=\"\">LEFT instep</option>\n      <option value=\"1\">RIGHT instep</option>\n      <option value=\"2\">LEFT plantar</option>\n      <option value=\"3\">RIGHT plantar</option>\n    </select>\n    <label for=\"select_gyro0\" class=\"small\">LEFT/RIGHT</label>\n  </div>\n  <div class=\"d-grid gap-2 col-12 mx-auto mt-4\">\n    <label for=\"range_brightness0\" class=\"form-label small\">LED Brightness</label>\n    <input type=\"range\" class=\"form-range\" min=\"0\" max=\"255\" step=\"1\" id=\"range_brightness0\" onchange=\"changeLEDBrightness(0,this);\">\n  </div>\n  <div class=\"d-grid gap-2 col-10 mx-auto mt-4\">\n  <button class=\"btn btn-warning text-white\" type=\"button\" onclick=\"resetCoreModule(0);\">Reset\n    Attitude &amp; Gait Analysis</button>\n  <button class=\"btn btn-outline-primary\" type=\"button\" id=\"button_switch_device0\">Select another CORE</button>\n\t</div></div></div></div></div></span></div></div>";
 
-test('site disabled: rendered DOM is byte-identical to v0.5.0', t => {
+// v0.5.0 からの意図した変更: 取付位置の表示の訂正と Instep Setup の追加
+const EXPECTED_DOM = V050_DOM
+  .replace(/(LEFT|RIGHT) (instep|plantar)/g, (_, side: string, surface: string) => `${side} ${surface === 'instep' ? 'plantar' : 'instep'}`)
+  .replace('LEFT/RIGHT</label>\n  </div>\n', match => `${match}  <div class="d-grid gap-2 col-10 mx-auto mt-3">
+    <button class="btn btn-outline-primary" type="button" id="button_instep_setup0" onclick="startCoreInstepSetup(0);">Instep Setup</button>
+    <div class="small text-muted" id="instep_setup_status0" role="status"></div>
+  </div>
+`);
+
+test('site disabled: rendered DOM matches v0.5.0 except the instep setup changes', t => {
   fakeSite(t, false);
   document.body.innerHTML = '<div id="toolkit"></div>';
   buildCoreToolkit(document.getElementById('toolkit')!, 'Reference');
-  assert.equal(document.body.innerHTML, V050_DOM);
+  assert.equal(document.body.innerHTML, EXPECTED_DOM);
 });
 
 test('site feedback: enabled header button opens without automatic focus', t => {

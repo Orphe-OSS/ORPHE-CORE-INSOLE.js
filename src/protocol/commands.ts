@@ -11,6 +11,8 @@ export const DEVICE_INFORMATION_OPCODE = Object.freeze({
   RESET_ATTITUDE: 0x03,
   /** 解析ログ（歩数など）のリセット */
   RESET_ANALYSIS_LOGS: 0x04,
+  /** 足背（instep）の取付角度のセットアップ（CORE） */
+  START_INSTEP_SETUP: 0x08,
   /** データストリーミングモード（1 / 3 / 4）の切替（INSOLE） */
   SET_STREAMING_MODE: 0x0d,
 } as const);

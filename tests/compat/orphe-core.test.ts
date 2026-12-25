@@ -121,6 +121,14 @@ test('CORE 固有コマンド: setLED / resetMotionSensorAttitude / resetAnalysi
   assert.deepEqual([...deviceInfo.written.at(-1)!], [0x01, 2, 100, 0, 0, 0, 0, 3, 3]);
   await assert.rejects(() => ble.setMountPosition(7), /Invalid position/);
 
+  await ble.startInstepSetup();
+  assert.deepEqual([...deviceInfo.written.at(-1)!], [0x08]);
+  await ble.setMountPosition(0);
+  const count = deviceInfo.written.length;
+  await assert.rejects(() => ble.startInstepSetup(), /instep mount position/);
+  assert.equal(deviceInfo.written.length, count);
+  await ble.setMountPosition(2);
+
   await ble.setLEDBrightness(0);
   assert.deepEqual([...deviceInfo.written.at(-1)!], [0x01, 2, 0, 0, 0, 0, 0, 3, 3]);
 });

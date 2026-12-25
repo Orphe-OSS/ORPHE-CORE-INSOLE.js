@@ -475,8 +475,14 @@ export interface CoreCommands {
   setLED(on: boolean | number, pattern?: number): Promise<void>;
   /** LED の明るさを設定する（0..255、0 で消灯） */
   setLEDBrightness(value: number): Promise<void>;
-  /** 取付位置を設定する（0: 左足背, 1: 右足背, 2: 左足底, 3: 右足底） */
+  /** 取付位置を設定する（0: 左足底, 1: 右足底, 2: 左足背, 3: 右足背） */
   setMountPosition(position: 0 | 1 | 2 | 3): Promise<void>;
+  /**
+   * 足背（instep）の取付角度のセットアップを要求する。足を水平にして静止した状態で呼ぶ。
+   * FW は取付位置が足背のときだけ実行するので、足底なら reject する（先に setMountPosition(2 | 3) を呼ぶ）。
+   * resolve は要求を送ったことだけを表す。FW は成否を返さず、計測中に足が動くと失敗する。
+   */
+  startInstepSetup(): Promise<void>;
   /** 姿勢（クォータニオン計算）をリセットする */
   resetAttitude(): Promise<void>;
   /** 解析ログ（歩数など）をリセットする */
@@ -529,6 +535,17 @@ export function coreCommands(profile: CoreProfile, io: GattIo): CoreCommands {
       }
       const info = await commands.readDeviceInformation();
       await commands.writeDeviceInformation({ ...info, lr: position });
+    },
+    async startInstepSetup() {
+      // 書込直後の read は反映前の値を返すことがあるため、読み直さず保持している取付位置で判定する
+      const { lr } = await current();
+      if ((lr & 0b10) === 0) {
+        throw new TransportError(
+          'INVALID_MODE',
+          `Instep setup requires an instep mount position (current: ${lr}). Call setMountPosition(2) for left or setMountPosition(3) for right first.`
+        );
+      }
+      await io.write('DEVICE_INFORMATION', [DEVICE_INFORMATION_OPCODE.START_INSTEP_SETUP]);
     },
     resetAttitude() {
       return io.write('DEVICE_INFORMATION', [DEVICE_INFORMATION_OPCODE.RESET_ATTITUDE]);
